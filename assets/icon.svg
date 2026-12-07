@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#231B16"/>
+      <stop offset="100%" stop-color="#120E0B"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F3C98B"/>
+      <stop offset="55%" stop-color="#D49B54"/>
+      <stop offset="100%" stop-color="#A5692B"/>
+    </linearGradient>
+    <linearGradient id="emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#74C69D"/>
+      <stop offset="100%" stop-color="#2D6A4F"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#D49B54" stroke-opacity="0.16" stroke-width="3"/>
+  <!-- Golden Cup Precision Arc -->
+  <path d="M 118 334 A 160 160 0 1 1 394 334" fill="none" stroke="#3A2E26" stroke-width="18" stroke-linecap="round"/>
+  <path d="M 190 110 A 160 160 0 0 1 322 110" fill="none" stroke="url(#emerald)" stroke-width="18" stroke-linecap="round"/>
+  <!-- Roasted Coffee Bean -->
+  <g transform="translate(256, 266) rotate(-24)">
+    <ellipse cx="0" cy="0" rx="88" ry="114" fill="url(#gold)"/>
+    <path d="M -4 -106 C -34 -42, 34 42, 4 106" fill="none" stroke="#1A130F" stroke-width="16" stroke-linecap="round"/>
+  </g>
+  <!-- Refractometer TDS Droplet Badge -->
+  <g transform="translate(358, 354)">
+    <circle cx="0" cy="0" r="50" fill="#1B1512" stroke="#D49B54" stroke-width="5"/>
+    <path d="M 0 -26 C 14 -8, 22 4, 22 14 A 22 22 0 1 1 -22 14 C -22 4, -14 -8, 0 -26 Z" fill="url(#emerald)"/>
+  </g>
+</svg>

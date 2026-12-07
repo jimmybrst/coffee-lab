@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>咖啡实验室 · 烘焙失重成本与萃取率</title>
+  <meta name="description" content="适配 iPhone 14 Pro 的咖啡烘焙失重率、熟豆纯豆成本与金杯萃取率计算档案软件">
+  <meta name="theme-color" content="#14110F" id="meta-theme-color">
+
+  <!-- iOS Web App (Home Screen PWA for iPhone 14 Pro) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="咖啡实验室">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header (Safe Area Adapted for iPhone 14 Pro Dynamic Island) -->
+    <header class="app-header">
+      <div class="brand-group">
+        <img src="assets/icon.svg" alt="咖啡实验室" class="brand-logo">
+        <div class="brand-titles">
+          <div class="brand-title">咖啡实验室</div>
+          <div class="brand-subtitle">烘焙失重 · 纯豆成本 · 金杯萃取</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btn-install-guide" aria-label="安装到手机指南">
+          <span>📱 装到主屏</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-theme-toggle" aria-label="切换明暗主题">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="app-main">
+      <!-- ============================================================== -->
+      <!-- TAB 1: 烘焙失重率 + 熟豆纯豆成本联动                              -->
+      <!-- ============================================================== -->
+      <section class="tab-panel active" id="panel-roast" aria-label="烘焙与成本">
+        <!-- Hero Roast Loss Card -->
+        <div class="card card-hero">
+          <div class="hero-top">
+            <div>
+              <div class="hero-label">烘焙失重率 (Weight Loss)</div>
+              <div class="hero-value-row tabular">
+                <span class="hero-number" id="roast-loss-pct">15.00</span>
+                <span class="hero-unit">%</span>
+              </div>
+            </div>
+            <span class="badge badge-gold" id="roast-level-badge">中浅~中烘 · 均衡</span>
+          </div>
+
+          <div class="spectrum-bar-wrap">
+            <div class="spectrum-track">
+              <div class="spectrum-thumb" id="roast-spectrum-thumb" style="left: 41.6%;"></div>
+            </div>
+            <div class="spectrum-labels">
+              <span>10% 极浅</span>
+              <span>13% 浅烘</span>
+              <span>15% 中烘</span>
+              <span>17.5% 中深</span>
+              <span>21%+ 深烘</span>
+            </div>
+          </div>
+
+          <div class="submetrics-grid tabular">
+            <div class="submetric">
+              <span class="submetric-label">熟豆出品率</span>
+              <span class="submetric-val" id="roast-yield-pct">85.00%</span>
+            </div>
+            <div class="submetric">
+              <span class="submetric-label">脱水失重</span>
+              <span class="submetric-val" id="roast-loss-grams">-75.0 g</span>
+            </div>
+            <div class="submetric">
+              <span class="submetric-label">失重成本溢价</span>
+              <span class="submetric-val" id="roast-cost-markup">+17.6%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Roast Weight Inputs -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🔥 烘焙前后称重</h2>
+            <span class="card-caption" id="roast-weight-warning" style="color: var(--accent-danger); display: none;">熟豆重不能大于生豆重</span>
+          </div>
+
+          <div class="field-group">
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="input-green-weight">生豆入锅重</label>
+                <span class="card-caption">常用锅量快捷选</span>
+              </div>
+              <div class="input-box tabular">
+                <input type="text" inputmode="decimal" id="input-green-weight" value="500" autocomplete="off">
+                <span class="input-unit">g</span>
+                <div class="stepper-group">
+                  <button type="button" class="step-btn" data-step-target="input-green-weight" data-step="-10">−</button>
+                  <button type="button" class="step-btn" data-step-target="input-green-weight" data-step="10">+</button>
+                </div>
+              </div>
+              <div class="preset-pills" id="green-weight-presets">
+                <button type="button" class="pill-btn" data-preset-target="input-green-weight" data-val="100">100g 样豆</button>
+                <button type="button" class="pill-btn" data-preset-target="input-green-weight" data-val="250">250g</button>
+                <button type="button" class="pill-btn active" data-preset-target="input-green-weight" data-val="500">500g</button>
+                <button type="button" class="pill-btn" data-preset-target="input-green-weight" data-val="800">800g</button>
+                <button type="button" class="pill-btn" data-preset-target="input-green-weight" data-val="1000">1kg</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="input-roasted-weight">熟豆出锅重</label>
+                <span class="card-caption">冷却除银皮后净重</span>
+              </div>
+              <div class="input-box tabular">
+                <input type="text" inputmode="decimal" id="input-roasted-weight" value="425" autocomplete="off">
+                <span class="input-unit">g</span>
+                <div class="stepper-group">
+                  <button type="button" class="step-btn" data-step-target="input-roasted-weight" data-step="-1">−</button>
+                  <button type="button" class="step-btn" data-step-target="input-roasted-weight" data-step="1">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Linked Pure Bean Cost Calculator -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">💰 熟豆纯豆成本（同页自动联动）</h2>
+            <span class="badge badge-neutral">纯原料折损</span>
+          </div>
+
+          <div class="field-group">
+            <div class="segmented" id="price-mode-seg" role="tablist" aria-label="生豆计价方式">
+              <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-price-mode="per_kg">按 元/kg</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-price-mode="per_500g">按 元/500g</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-price-mode="batch_total">本锅生豆总价</button>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="input-green-price" id="green-price-label">生豆采购单价</label>
+                <span class="card-caption tabular" id="green-raw-gram-hint">折合生豆 ¥0.090/g</span>
+              </div>
+              <div class="input-box tabular">
+                <input type="text" inputmode="decimal" id="input-green-price" value="90" autocomplete="off">
+                <span class="input-unit" id="green-price-unit">元/kg</span>
+                <div class="stepper-group">
+                  <button type="button" class="step-btn" data-step-target="input-green-price" data-step="-5">−</button>
+                  <button type="button" class="step-btn" data-step-target="input-green-price" data-step="5">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field">
+                <label class="field-label" for="input-bag-size">单包熟豆克重</label>
+                <div class="input-box tabular">
+                  <input type="text" inputmode="decimal" id="input-bag-size" value="200" autocomplete="off">
+                  <span class="input-unit">g/包</span>
+                </div>
+                <div class="preset-pills">
+                  <button type="button" class="pill-btn" data-preset-target="input-bag-size" data-val="100">100</button>
+                  <button type="button" class="pill-btn active" data-preset-target="input-bag-size" data-val="200">200</button>
+                  <button type="button" class="pill-btn" data-preset-target="input-bag-size" data-val="227">半磅</button>
+                  <button type="button" class="pill-btn" data-preset-target="input-bag-size" data-val="250">250</button>
+                  <button type="button" class="pill-btn" data-preset-target="input-bag-size" data-val="454">1磅</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="input-cup-dose">单杯粉量规格</label>
+                <div class="input-box tabular">
+                  <input type="text" inputmode="decimal" id="input-cup-dose" value="15" autocomplete="off">
+                  <span class="input-unit">g/杯</span>
+                </div>
+                <div class="preset-pills">
+                  <button type="button" class="pill-btn active" data-preset-target="input-cup-dose" data-val="15">15g</button>
+                  <button type="button" class="pill-btn" data-preset-target="input-cup-dose" data-val="16">16g</button>
+                  <button type="button" class="pill-btn" data-preset-target="input-cup-dose" data-val="18">18g</button>
+                  <button type="button" class="pill-btn" data-preset-target="input-cup-dose" data-val="20">20g</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Cost Result Tiles -->
+            <div class="cost-grid tabular">
+              <div class="cost-tile highlight">
+                <span class="cost-tile-label">熟豆 / kg</span>
+                <span class="cost-tile-val" id="cost-per-kg">¥105.88</span>
+                <span class="cost-tile-sub" id="cost-per-gram-sub">¥52.94 / 500g</span>
+              </div>
+              <div class="cost-tile">
+                <span class="cost-tile-label" id="cost-bag-title">单包 (200g)</span>
+                <span class="cost-tile-val" id="cost-per-bag">¥21.18</span>
+                <span class="cost-tile-sub" id="cost-bag-count-sub">本锅约 2.1 包</span>
+              </div>
+              <div class="cost-tile">
+                <span class="cost-tile-label" id="cost-cup-title">单杯 (15g)</span>
+                <span class="cost-tile-val" id="cost-per-cup">¥1.59</span>
+                <span class="cost-tile-sub" id="cost-cup-count-sub">本锅约 28.3 杯</span>
+              </div>
+            </div>
+
+            <div class="cost-summary-strip tabular">
+              <span>本锅生豆投入：<strong id="cost-batch-total">¥45.00</strong></span>
+              <span>熟豆净单价：<strong id="cost-per-single-gram">¥0.1059 / g</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Save Roast Record Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📝 记录本锅烘焙档案</h2>
+            <span class="card-caption">保存后可在冲煮页直接选用</span>
+          </div>
+          <div class="field-group">
+            <div class="field">
+              <label class="field-label" for="input-roast-bean">咖啡豆名称 / 产区批次</label>
+              <div class="input-box">
+                <input type="text" class="text-input" id="input-roast-bean" placeholder="如：埃塞 耶加雪菲 果丁丁 水洗 G1">
+              </div>
+            </div>
+            <div class="field-row-2">
+              <div class="field">
+                <label class="field-label" for="input-roast-date">烘焙日期</label>
+                <div class="input-box">
+                  <input type="date" class="text-input" id="input-roast-date">
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="input-roast-level-tag">烘焙度备注</label>
+                <div class="input-box">
+                  <input type="text" class="text-input" id="input-roast-level-tag" placeholder="如：中浅 / Agtron 72">
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="input-roast-note">曲线与风味备注（选填）</label>
+              <div class="input-box">
+                <input type="text" class="text-input" id="input-roast-note" placeholder="如：一爆 8'45&quot;，发展 1'25&quot;，202°C 下豆">
+              </div>
+            </div>
+            <button type="button" class="btn-primary" id="btn-save-roast">
+              <span>💾 保存至烘焙与成本档案</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- TAB 2: 冲煮萃取率 + 蓝牙浓度仪 + 金杯图表                         -->
+      <!-- ============================================================== -->
+      <section class="tab-panel" id="panel-brew" aria-label="冲煮萃取">
+        <!-- Mode Switcher -->
+        <div class="segmented" id="brew-mode-seg" role="tablist" aria-label="冲煮模式切换">
+          <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-brew-mode="filter">手冲 / 滴滤</button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-brew-mode="espresso">意式浓缩</button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-brew-mode="immersion">浸泡式 (杯测/法压)</button>
+        </div>
+
+        <!-- Hero Extraction Yield Card -->
+        <div class="card card-hero">
+          <div class="hero-top">
+            <div>
+              <div class="hero-label" id="brew-ey-formula-label">萃取率 EY（咖啡液重 × TDS ÷ 粉重）</div>
+              <div class="hero-value-row tabular">
+                <span class="hero-number" id="brew-ey-pct">18.46</span>
+                <span class="hero-unit">%</span>
+              </div>
+            </div>
+            <span class="badge badge-green" id="brew-diagnosis-badge">理想金杯 · 甜感均衡</span>
+          </div>
+
+          <div class="submetrics-grid tabular">
+            <div class="submetric">
+              <span class="submetric-label">实测浓度 TDS</span>
+              <span class="submetric-val" id="brew-tds-display">1.42%</span>
+            </div>
+            <div class="submetric">
+              <span class="submetric-label" id="brew-ratio-label">粉水比 / 粉液比</span>
+              <span class="submetric-val" id="brew-ratio-display">1:15.0 / 1:13.0</span>
+            </div>
+            <div class="submetric">
+              <span class="submetric-label" id="brew-third-metric-label">溶出固形物</span>
+              <span class="submetric-val" id="brew-solids-display">2.77 g</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bluetooth TDS Refractometer Bar -->
+        <div class="ble-bar">
+          <div class="ble-status">
+            <span class="ble-dot" id="ble-dot"></span>
+            <div class="ble-text-wrap">
+              <span class="ble-title" id="ble-status-title">蓝牙浓度仪（可选连接）</span>
+              <span class="ble-sub" id="ble-status-sub">支持 DiFluid R2 等 BLE 设备或手动输入</span>
+            </div>
+          </div>
+          <div class="ble-actions">
+            <button type="button" class="btn-sm btn-outline" id="btn-ble-measure" style="display: none;">测样</button>
+            <button type="button" class="btn-sm btn-blue" id="btn-ble-connect">蓝牙读取</button>
+          </div>
+        </div>
+
+        <!-- Brew Parameters Inputs -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">💧 冲煮与浓度参数</h2>
+            <span class="badge badge-gold tabular" id="linked-cup-cost-badge" style="display: none;">本杯豆成本 --</span>
+          </div>
+
+          <div class="field-group">
+            <!-- Optional Link to Saved Roast Batch -->
+            <div class="field">
+              <label class="field-label" for="select-linked-roast">选用已保存熟豆（可选，自动核算单杯成本）</label>
+              <div class="input-box">
+                <select id="select-linked-roast" class="text-input">
+                  <option value="">-- 不关联（手动填写或临时计算）--</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Dry Coffee Dose -->
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="input-brew-dose">干粉重 (Dose)</label>
+                <span class="card-caption" id="dose-mode-hint">手冲常用 15g – 20g</span>
+              </div>
+              <div class="input-box tabular">
+                <input type="text" inputmode="decimal" id="input-brew-dose" value="15.0" autocomplete="off">
+                <span class="input-unit">g</span>
+                <div class="stepper-group">
+                  <button type="button" class="step-btn" data-step-target="input-brew-dose" data-step="-0.5">−</button>
+                  <button type="button" class="step-btn" data-step-target="input-brew-dose" data-step="0.5">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pour Water Weight (Filter & Immersion) -->
+            <div class="field" id="field-brew-water">
+              <div class="field-label-row">
+                <label class="field-label" for="input-brew-water" id="label-brew-water">总注水量 (Water)</label>
+                <span class="card-caption tabular" id="water-ratio-live">粉水比 1 : 15.0</span>
+              </div>
+              <div class="input-box tabular">
+                <input type="text" inputmode="decimal" id="input-brew-water" value="225.0" autocomplete="off">
+                <span class="input-unit">g</span>
+                <div class="stepper-group">
+                  <button type="button" class="step-btn" data-step-target="input-brew-water" data-step="-5">−</button>
+                  <button type="button" class="step-btn" data-step-target="input-brew-water" data-step="5">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Final Beverage Weight (Filter & Espresso) -->
+            <div class="field" id="field-brew-bev">
+              <div class="field-label-row">
+                <label class="field-label" for="input-brew-bev" id="label-brew-bev">咖啡液重 (Beverage)</label>
+                <button type="button" class="field-hint-btn" id="btn-estimate-bev">按注水扣2倍吸水估算</button>
+              </div>
+              <div class="input-box tabular">
+                <input type="text" inputmode="decimal" id="input-brew-bev" value="195.0" autocomplete="off">
+                <span class="input-unit">g</span>
+                <div class="stepper-group">
+                  <button type="button" class="step-btn" data-step-target="input-brew-bev" data-step="-1">−</button>
+                  <button type="button" class="step-btn" data-step-target="input-brew-bev" data-step="1">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Refractometer TDS (%) -->
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="input-brew-tds">浓度仪读数 (TDS)</label>
+                <span class="card-caption" id="tds-target-hint">理想参考 1.15% – 1.45%</span>
+              </div>
+              <div class="input-box tabular">
+                <input type="text" inputmode="decimal" id="input-brew-tds" value="1.42" autocomplete="off">
+                <span class="input-unit">%</span>
+                <div class="stepper-group">
+                  <button type="button" class="step-btn" id="btn-tds-minus" data-step-target="input-brew-tds" data-step="-0.01">−</button>
+                  <button type="button" class="step-btn" id="btn-tds-plus" data-step-target="input-brew-tds" data-step="0.01">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Immersion Exact Solute Mass Correction Option -->
+            <div id="immersion-gagne-wrap" style="display: none;">
+              <label class="switch-row" for="toggle-gagne-exact">
+                <span>浸泡式启用 Gagné 溶质质量修正 <code>÷(1-TDS)</code></span>
+                <input type="checkbox" id="toggle-gagne-exact">
+              </label>
+              <div class="card-caption" style="margin-top: 5px; padding: 0 2px;">
+                提示：浸泡式（杯测/法压）粉渣滞留液与杯中咖啡浓度一致，因此以<strong>总注水量</strong>计算萃取率，无需称滤出液重。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Golden Cup Brew Control Chart -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📊 金杯萃取控制图 (18%–22%)</h2>
+            <span class="card-caption tabular" id="chart-coord-caption">EY 18.46% · TDS 1.42%</span>
+          </div>
+          <div class="chart-wrap">
+            <div id="golden-cup-chart-container"></div>
+            <div class="chart-legend">
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: rgba(82, 183, 136, 0.35); border: 1px solid #52B788;"></span>
+                <span>18%–22% 金杯甜区</span>
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: linear-gradient(135deg, #52B788 50%, #DDA35D 50%); border-radius: 50%;"></span>
+                <span>当前落点（绿=达标/金=偏离）</span>
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: rgba(185, 170, 155, 0.45); border-radius: 50%;"></span>
+                <span>近期同模式记录</span>
+              </span>
+            </div>
+          </div>
+          <div class="history-note" id="brew-advice-box" style="margin-top: 10px;">
+            调整建议：当前落入理想金杯区间，酸甜苦平衡度佳。
+          </div>
+        </div>
+
+        <!-- Save Brew Log Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📝 保存冲煮记录</h2>
+            <span class="card-caption">支持在历史档案中横向对比</span>
+          </div>
+          <div class="field-group">
+            <div class="field">
+              <label class="field-label" for="input-brew-bean">豆名 / 配方</label>
+              <div class="input-box">
+                <input type="text" class="text-input" id="input-brew-bean" placeholder="如：埃塞 耶加雪菲 水洗 G1">
+              </div>
+            </div>
+            <div class="field-row-2">
+              <div class="field">
+                <label class="field-label" for="input-brew-grind">研磨度 / 器具</label>
+                <div class="input-box">
+                  <input type="text" class="text-input" id="input-brew-grind" placeholder="如：C40 24格 / V60">
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="input-brew-temp">水温 / 时间</label>
+                <div class="input-box">
+                  <input type="text" class="text-input" id="input-brew-temp" placeholder="如：92°C / 2'10&quot;">
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="input-brew-note">风味表现与改进备注（选填）</label>
+              <div class="input-box">
+                <input type="text" class="text-input" id="input-brew-note" placeholder="如：柑橘茉莉清晰，余韵红茶甜感">
+              </div>
+            </div>
+            <button type="button" class="btn-primary" id="btn-save-brew">
+              <span>💾 保存本次冲煮记录</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- TAB 3: 本地历史档案、多条对比与备份导出                            -->
+      <!-- ============================================================== -->
+      <section class="tab-panel" id="panel-history" aria-label="历史档案">
+        <div class="segmented" id="history-type-seg" role="tablist" aria-label="历史记录分类">
+          <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-history-type="roast">
+            烘焙与成本 (<span class="tabular" id="count-roast">0</span>)
+          </button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-history-type="brew">
+            冲煮萃取 (<span class="tabular" id="count-brew">0</span>)
+          </button>
+        </div>
+
+        <div class="history-toolbar">
+          <div class="input-box" style="flex: 1; height: 40px;">
+            <input type="text" class="text-input" id="input-history-search" placeholder="🔍 搜索豆名、烘焙度或备注..." style="font-size: 16px;">
+          </div>
+          <button type="button" class="btn-secondary" id="btn-open-compare" disabled>
+            <span>对比 (0)</span>
+          </button>
+        </div>
+
+        <div class="history-list" id="history-list-container"></div>
+
+        <!-- Backup & Export Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📦 数据导出与本地备份</h2>
+            <span class="card-caption">数据离线保存在本机</span>
+          </div>
+          <div class="backup-grid">
+            <button type="button" class="btn-secondary" id="btn-export-csv">📊 导出 CSV 表格</button>
+            <button type="button" class="btn-secondary" id="btn-export-json">⬇️ 导出 JSON 备份</button>
+            <button type="button" class="btn-secondary" id="btn-import-json">⬆️ 导入恢复备份</button>
+            <button type="button" class="btn-secondary" id="btn-seed-demo">✨ 载入示例记录</button>
+          </div>
+          <input type="file" id="file-import-json" accept=".json,application/json" style="display: none;">
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tab-bar" role="tablist" aria-label="主导航">
+      <button type="button" class="tab-btn active" role="tab" data-tab="roast" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2C7.5 2 4 6.5 4 12s3.5 10 8 10 8-4.5 8-10S16.5 2 12 2Z"/>
+          <path d="M12 2c-2.5 4.5 2.5 15.5 0 20"/>
+        </svg>
+        <span>烘焙与成本</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-tab="brew" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+        </svg>
+        <span>冲煮萃取</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-tab="history" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span>历史档案</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL 1: Bluetooth Refractometer Connection & iOS Guide        -->
+  <!-- ============================================================== -->
+  <div class="modal-backdrop" id="modal-ble">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">📡 蓝牙浓度仪连接</h3>
+        <button type="button" class="text-btn" data-close-modal="modal-ble">关闭</button>
+      </div>
+      <div id="ble-modal-body" style="display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+        <!-- Populated dynamically based on Web Bluetooth availability -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL 2: History Side-by-Side Comparison                       -->
+  <!-- ============================================================== -->
+  <div class="modal-backdrop" id="modal-compare">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">⚖️ 历史记录横向对比</h3>
+        <button type="button" class="text-btn" data-close-modal="modal-compare">关闭</button>
+      </div>
+      <div class="compare-table-wrap" id="compare-table-container"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL 3: iPhone 14 Pro Home Screen Installation Guide          -->
+  <!-- ============================================================== -->
+  <div class="modal-backdrop" id="modal-install">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">📱 添加到 iPhone 14 Pro 主屏幕</h3>
+        <button type="button" class="text-btn" data-close-modal="modal-install">关闭</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+        <div class="history-note">
+          <strong>第 1 步：</strong> 确保 iPhone 14 Pro 与当前电脑连接同一个 Wi‑Fi（或部署到静态托管网址），用 iPhone 自带 <strong>Safari</strong> 打开本页面网址。
+        </div>
+        <div class="history-note">
+          <strong>第 2 步：</strong> 点击 Safari 底部工具栏正中间的 <strong>「分享」按钮</strong>（方框向上箭头图标）。
+        </div>
+        <div class="history-note">
+          <strong>第 3 步：</strong> 向上滑动菜单，点击 <strong>「添加到主屏幕」</strong> → 右上角点击「添加」。
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted); padding: 4px 2px;">
+          添加后将拥有独立咖啡实验室图标、全屏隐藏浏览器地址栏、自动避让 iPhone 14 Pro 灵动岛与底部横条，无网络也能离线计算与查阅档案，且<strong>永久不会像测试版 App 那样 7 天过期</strong>。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="app-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
