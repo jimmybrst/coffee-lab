@@ -1,4 +1,4 @@
-const CACHE_NAME = "coffee-lab-pwa-v2";
+const CACHE_NAME = "coffee-lab-pwa-v3";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,6 @@ const PRECACHE_ASSETS = [
   "./js/app.js",
   "./js/formulas.js",
   "./js/chart.js",
-  "./js/bluetooth.js",
   "./js/storage.js",
   "./assets/icon.svg",
   "./assets/apple-touch-icon.png",

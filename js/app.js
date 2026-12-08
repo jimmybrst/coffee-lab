@@ -11,7 +11,6 @@ import {
   calculateExtraction,
 } from "./formulas.js";
 import { renderGoldenCupChart } from "./chart.js";
-import { RefractometerBLE } from "./bluetooth.js";
 import {
   getTodayISO,
   getPrefs,
@@ -48,7 +47,6 @@ const state = {
   },
   historyType: "roast",
   compareSelectedIds: new Set(),
-  ble: null,
 };
 
 let toastTimer = null;
@@ -106,7 +104,7 @@ function applyTheme(theme) {
   if (icon) icon.textContent = state.theme === "dark" ? "☀️" : "🌙";
   const metaTheme = $("meta-theme-color");
   if (metaTheme) {
-    metaTheme.setAttribute("content", state.theme === "dark" ? "#14110F" : "#F7F3ED");
+    metaTheme.setAttribute("content", state.theme === "dark" ? "#000000" : "#F7F3ED");
   }
   savePrefs({ theme: state.theme });
 }
@@ -301,7 +299,7 @@ function handleSaveRoast() {
   showToast("✅ 已保存至烘焙与成本档案");
 }
 
-/* ==================== TAB 2: 冲煮萃取率 + 蓝牙 + 金杯图表 ==================== */
+/* ==================== TAB 2: 冲煮萃取率 + 金杯图表 ==================== */
 
 function saveCurrentBrewDraft() {
   state.brewDrafts[state.brewMode] = {
@@ -386,7 +384,7 @@ function refreshLinkedRoastSelect() {
   const currentVal = select.value;
   const roasts = getRoasts();
 
-  const options = [`<option value="">-- 不关联（手动填写豆名）--</option>`];
+  const options = [`<option value="">不关联（手动输入）</option>`];
   for (const r of roasts) {
     const costPerG = Number(r.roastedCostPerGram || 0);
     const label = `${escapeHTML(r.beanName)} (${fmtNum(r.lossPct, 1)}%失重 · ¥${fmtNum(costPerG * 1000, 0)}/kg)`;
@@ -432,16 +430,16 @@ function updateBrewCalculations() {
   if (state.brewMode === "filter") {
     const wr = res.waterRatio > 0 ? `1:${res.waterRatio.toFixed(1)}` : "--";
     const br = res.bevRatio > 0 ? `1:${res.bevRatio.toFixed(1)}` : "--";
-    $("brew-ratio-label").textContent = "粉水比 / 粉液比";
+    $("brew-ratio-label").textContent = "粉水 / 粉液比";
     $("brew-ratio-display").textContent = `${wr} / ${br}`;
-    $("water-ratio-live").textContent = res.waterRatio > 0 ? `粉水比 1 : ${res.waterRatio.toFixed(1)}` : "";
+    $("water-ratio-live").textContent = res.waterRatio > 0 ? `粉水比 1:${res.waterRatio.toFixed(1)}` : "";
   } else if (state.brewMode === "espresso") {
     $("brew-ratio-label").textContent = "浓缩粉液比";
-    $("brew-ratio-display").textContent = res.bevRatio > 0 ? `1 : ${res.bevRatio.toFixed(2)}` : "--";
+    $("brew-ratio-display").textContent = res.bevRatio > 0 ? `1:${res.bevRatio.toFixed(2)}` : "--";
   } else {
     $("brew-ratio-label").textContent = "浸泡粉水比";
-    $("brew-ratio-display").textContent = res.waterRatio > 0 ? `1 : ${res.waterRatio.toFixed(1)}` : "--";
-    $("water-ratio-live").textContent = res.waterRatio > 0 ? `粉水比 1 : ${res.waterRatio.toFixed(1)}` : "";
+    $("brew-ratio-display").textContent = res.waterRatio > 0 ? `1:${res.waterRatio.toFixed(1)}` : "--";
+    $("water-ratio-live").textContent = res.waterRatio > 0 ? `粉水比 1:${res.waterRatio.toFixed(1)}` : "";
   }
 
   $("brew-solids-display").textContent = res.valid ? `${res.solidsGrams.toFixed(2)} g` : "--";
@@ -517,111 +515,6 @@ function handleSaveBrew() {
     return;
   }
   showToast("✅ 已保存本次冲煮萃取记录");
-}
-
-/* ==================== 蓝牙浓度仪连接交互 ==================== */
-
-function initBluetooth() {
-  state.ble = new RefractometerBLE({
-    onTdsReading: ({ tdsPct, temp, deviceName, isSimulated }) => {
-      $("input-brew-tds").value = tdsPct.toFixed(2);
-      if (temp && !$("input-brew-temp").value.trim()) {
-        // 不覆盖用户已填的冲煮水温，仅在状态栏展示实测液温
-      }
-      updateBrewCalculations();
-      const prefix = isSimulated ? "🧪 模拟读数" : `📡 ${deviceName || "浓度仪"}`;
-      showToast(`${prefix}：TDS ${tdsPct.toFixed(2)}%${temp ? ` (${temp}°C)` : ""}`);
-    },
-    onStatusChange: ({ connected, deviceName, detail, canRemoteTrigger }) => {
-      $("ble-dot").classList.toggle("connected", Boolean(connected));
-      $("ble-status-title").textContent = deviceName || "蓝牙浓度仪";
-      $("ble-status-sub").textContent = detail || "";
-      $("btn-ble-measure").style.display = connected && canRemoteTrigger ? "inline-flex" : "none";
-      $("btn-ble-connect").textContent = connected ? "蓝牙设置" : "蓝牙读取";
-    },
-  });
-}
-
-function openBluetoothModal() {
-  const cap = state.ble.getCapabilities();
-  const body = $("ble-modal-body");
-
-  const connectedSection = state.ble.connected
-    ? `
-      <div class="history-note" style="border: 1px solid var(--accent-green);">
-        当前已连接：<strong>${escapeHTML(state.ble.device?.name || (state.ble.usingNativeBridge ? "原生蓝牙浓度仪" : "蓝牙浓度仪"))}</strong>
-      </div>
-      <button type="button" class="btn-secondary" id="modal-btn-ble-disconnect" style="width: 100%; color: var(--accent-danger);">
-        🔌 断开当前蓝牙连接
-      </button>
-    `
-    : "";
-
-  if (cap.canConnectDirectly) {
-    body.innerHTML = `
-      ${connectedSection}
-      <div class="history-note">
-        当前环境支持蓝牙直连（原生支持 <strong>DiFluid R2 Extract</strong> 数据解析与远程测样，同时兼容通用 BLE 数值广播浓度仪）。
-      </div>
-      <button type="button" class="btn-primary" id="modal-btn-ble-pair">
-        🔍 搜索并连接浓度仪 (推荐)
-      </button>
-      <button type="button" class="btn-secondary" id="modal-btn-ble-all" style="width: 100%;">
-        📡 扫描全部蓝牙设备（其他品牌型号）
-      </button>
-      <button type="button" class="btn-secondary" id="modal-btn-ble-sim" style="width: 100%;">
-        🧪 模拟一次浓度仪自动读数
-      </button>
-    `;
-  } else {
-    body.innerHTML = `
-      ${connectedSection}
-      <div class="history-note">
-        <strong>iPhone Safari 蓝牙说明：</strong><br>
-        苹果限制了 iOS 自带 Safari 的网页蓝牙接口。在当前 PWA 阶段你有两种方式：
-      </div>
-      <div class="history-note">
-        <strong>方式 1（最省心）：</strong> 直接在浓度仪屏幕读数后，点输入框旁 <code>− / +</code> 或数字键盘 1 秒填入 TDS。<br>
-        <strong>方式 2（无线蓝牙直连）：</strong> 在 App Store 免费下载 <strong>Bluefy</strong>（Web BLE 浏览器），在 Bluefy 中打开本页网址即可直连 DiFluid R2 等蓝牙浓度仪（后续若打包为原生 iOS App 则无需借助浏览器）。
-      </div>
-      <button type="button" class="btn-primary" id="modal-btn-ble-sim">
-        🧪 立即体验：模拟浓度仪蓝牙回传读数
-      </button>
-    `;
-  }
-
-  $("modal-ble").classList.add("open");
-
-  $("modal-btn-ble-disconnect")?.addEventListener("click", () => {
-    state.ble.disconnect();
-    $("modal-ble").classList.remove("open");
-    showToast("已断开蓝牙浓度仪连接");
-  });
-
-  $("modal-btn-ble-pair")?.addEventListener("click", async () => {
-    try {
-      await state.ble.connect({ acceptAll: false });
-      $("modal-ble").classList.remove("open");
-      showToast("✅ 蓝牙浓度仪已连接");
-    } catch (err) {
-      showToast(`连接未完成：${err.message || "已取消"}`);
-    }
-  });
-
-  $("modal-btn-ble-all")?.addEventListener("click", async () => {
-    try {
-      await state.ble.connect({ acceptAll: true });
-      $("modal-ble").classList.remove("open");
-      showToast("✅ 蓝牙设备已连接");
-    } catch (err) {
-      showToast(`连接未完成：${err.message || "已取消"}`);
-    }
-  });
-
-  $("modal-btn-ble-sim")?.addEventListener("click", () => {
-    state.ble.simulateReading(state.brewMode);
-    $("modal-ble").classList.remove("open");
-  });
 }
 
 /* ==================== TAB 3: 历史档案、对比与导入导出 ==================== */
@@ -935,16 +828,6 @@ function bindEvents() {
     updateBrewCalculations();
   });
 
-  $("btn-ble-connect").addEventListener("click", openBluetoothModal);
-  $("btn-ble-measure").addEventListener("click", async () => {
-    try {
-      await state.ble.triggerRemoteMeasurement();
-      showToast("📡 已向浓度仪发送测样指令...");
-    } catch (err) {
-      showToast(err.message || "远程测样失败");
-    }
-  });
-
   $("btn-save-brew").addEventListener("click", handleSaveBrew);
 
   // Tab 3 历史档案监听
@@ -983,12 +866,20 @@ function bindEvents() {
       renderHistoryList();
     } else if (action === "delete-roast") {
       deleteRoastRecord(id);
+      if (!getLastStorageWriteOk()) {
+        showToast("⚠️ 本机存储受限，删除未能保存");
+        return;
+      }
       state.compareSelectedIds.delete(id);
       refreshLinkedRoastSelect();
       renderHistoryList();
       showToast("已删除该条烘焙记录");
     } else if (action === "delete-brew") {
       deleteBrewRecord(id);
+      if (!getLastStorageWriteOk()) {
+        showToast("⚠️ 本机存储受限，删除未能保存");
+        return;
+      }
       state.compareSelectedIds.delete(id);
       renderHistoryList();
       showToast("已删除该条冲煮记录");
@@ -1063,6 +954,11 @@ function bindEvents() {
   $("file-import-json").addEventListener("change", async (ev) => {
     const file = ev.target.files?.[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("⚠️ 备份文件超过 5MB 上限，已取消导入");
+      ev.target.value = "";
+      return;
+    }
     try {
       const text = await file.text();
       const { addedRoasts, addedBrews, skippedInvalid, saved } = mergeBackupJSON(text);
@@ -1098,6 +994,13 @@ function bindEvents() {
 /* ==================== 初始化与 Service Worker 注册 ==================== */
 
 function initApp() {
+  const isStandalone =
+    Boolean(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    window.navigator.standalone === true;
+  if (isStandalone) {
+    document.documentElement.classList.add("is-standalone");
+  }
+
   const prefs = getPrefs();
   $("input-roast-date").value = getTodayISO();
 
@@ -1118,7 +1021,6 @@ function initApp() {
   $("toggle-gagne-exact").checked = state.useGagneExact;
 
   applyTheme(prefs.theme || "dark");
-  initBluetooth();
   bindEvents();
 
   setPriceMode(state.priceMode, false);
@@ -1126,11 +1028,27 @@ function initApp() {
   refreshLinkedRoastSelect();
   updateHistoryCounts();
 
-  // 注册 PWA 离线 Service Worker
+  // 注册 PWA 离线 Service Worker（支持后台静默检查更新与平滑切换新版）
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
-      // 本地 file:// 打开时忽略 SW 限制
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || swReloading) return;
+      swReloading = true;
+      window.location.reload();
     });
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((reg) => {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            reg.update().catch(() => {});
+          }
+        });
+      })
+      .catch(() => {
+        // 本地 file:// 打开时忽略 SW 限制
+      });
   }
 }
 

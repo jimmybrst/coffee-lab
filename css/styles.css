@@ -1,6 +1,6 @@
 :root {
   /* Espresso Dark Theme (Default - Easy on eyes in roastery & bar) */
-  --bg-page: #0D0B09;
+  --bg-page: #000000;
   --bg-app: #14110F;
   --bg-card: #1E1916;
   --bg-card-elevated: #27201C;
@@ -40,7 +40,7 @@
 }
 
 [data-theme="light"] {
-  --bg-page: #EAE3DA;
+  --bg-page: #F7F3ED;
   --bg-app: #F7F3ED;
   --bg-card: #FFFFFF;
   --bg-card-elevated: #F1EBE2;
@@ -137,12 +137,12 @@ select {
   }
 }
 
-/* Top Navigation Header (Respects iPhone 14 Pro Dynamic Island) */
+/* Top Navigation Header (Respects iPhone 14 Pro Dynamic Island & Safe Areas) */
 .app-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  padding: calc(max(var(--safe-top), 14px) + 4px) max(18px, var(--safe-right)) 12px max(18px, var(--safe-left));
+  padding: calc(max(var(--safe-top), 12px) + 2px) max(18px, var(--safe-right)) 12px max(18px, var(--safe-left));
   background: var(--bg-tabbar);
   backdrop-filter: blur(22px) saturate(180%);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
@@ -153,18 +153,15 @@ select {
   gap: 10px;
 }
 
-/* Light theme in iOS standalone mode: subtle dark scrim under white status bar text */
+/* Hide "Add to Home Screen" guide button when already running as installed standalone PWA */
 @media (display-mode: standalone) {
-  [data-theme="light"] .app-header::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: var(--safe-top);
-    background: linear-gradient(180deg, rgba(20, 17, 15, 0.72) 0%, rgba(20, 17, 15, 0.36) 100%);
-    pointer-events: none;
+  #btn-install-guide {
+    display: none;
   }
+}
+
+.is-standalone #btn-install-guide {
+  display: none;
 }
 
 .brand-group {
@@ -413,6 +410,10 @@ select {
   border-top: 1px solid var(--border-subtle);
 }
 
+#panel-brew .submetrics-grid {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr) minmax(0, 0.85fr);
+}
+
 .submetric {
   display: flex;
   flex-direction: column;
@@ -430,6 +431,13 @@ select {
   font-weight: 700;
   color: var(--text-primary);
   overflow-wrap: anywhere;
+}
+
+.submetric-val.submetric-ratio {
+  font-size: clamp(12px, 3.3vw, 14px);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 /* Segmented Control (iOS native feel) */
@@ -483,6 +491,30 @@ select {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+}
+
+.field-inline-select {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.field-inline-select .field-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.field-inline-select .input-box {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px 0 12px;
+}
+
+.field-inline-select select {
+  font-size: 16px;
+  font-weight: 500;
+  text-overflow: ellipsis;
 }
 
 .field-row-2 {
@@ -550,7 +582,8 @@ select {
   padding: 0;
 }
 
-.input-box input.text-input {
+.input-box input.text-input,
+.input-box select.text-input {
   font-size: 16px;
   font-weight: 500;
 }
@@ -675,89 +708,6 @@ select {
   font-size: 12px;
   color: var(--text-secondary);
   margin-top: 10px;
-}
-
-/* Bluetooth TDS Bar */
-.ble-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--accent-blue-soft);
-  border: 1px solid rgba(94, 168, 230, 0.25);
-}
-
-.ble-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.ble-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.ble-dot.connected {
-  background: var(--accent-green);
-  box-shadow: 0 0 8px var(--accent-green);
-}
-
-.ble-text-wrap {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ble-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ble-sub {
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.ble-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.btn-sm {
-  height: 32px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: none;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.btn-blue {
-  background: var(--accent-blue);
-  color: #0B1117;
-}
-
-.btn-outline {
-  background: transparent;
-  border: 1px solid var(--border-strong);
-  color: var(--accent-gold);
 }
 
 /* Golden Cup SVG Chart Container */

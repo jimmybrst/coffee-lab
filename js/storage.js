@@ -5,6 +5,7 @@
 const KEY_ROASTS = "coffee_lab_roasts_v1";
 const KEY_BREWS = "coffee_lab_brews_v1";
 const KEY_PREFS = "coffee_lab_prefs_v1";
+const MAX_IMPORT_RECORDS = 2000;
 
 const VALID_BREW_MODES = new Set(["filter", "espresso", "immersion"]);
 const VALID_PRICE_MODES = new Set(["per_kg", "per_500g", "batch_total"]);
@@ -33,10 +34,12 @@ function toSafeOptionalNumber(val) {
   return Number.isFinite(num) && num >= 0 ? num : null;
 }
 
-function toSafeString(val, fallback = "") {
-  if (typeof val === "string") return val;
-  if (val === null || val === undefined) return fallback;
-  return String(val);
+function toSafeString(val, fallback = "", maxLen = 500) {
+  let str;
+  if (typeof val === "string") str = val;
+  else if (val === null || val === undefined) str = fallback;
+  else str = String(val);
+  return str.length > maxLen ? str.slice(0, maxLen) : str;
 }
 
 function getDefaultPrefs() {
@@ -63,10 +66,10 @@ function getDefaultPrefs() {
 function sanitizeBrewDraft(raw, fallback) {
   const src = isPlainObject(raw) ? raw : {};
   return {
-    dose: toSafeString(src.dose, fallback.dose),
-    water: toSafeString(src.water, fallback.water),
-    beverage: toSafeString(src.beverage, fallback.beverage),
-    tds: toSafeString(src.tds, fallback.tds),
+    dose: toSafeString(src.dose, fallback.dose, 24),
+    water: toSafeString(src.water, fallback.water, 24),
+    beverage: toSafeString(src.beverage, fallback.beverage, 24),
+    tds: toSafeString(src.tds, fallback.tds, 24),
   };
 }
 
@@ -80,12 +83,12 @@ function sanitizePrefs(raw) {
   return {
     theme: raw.theme === "light" ? "light" : "dark",
     roastDraft: {
-      greenWeight: toSafeString(rd.greenWeight, def.roastDraft.greenWeight),
-      roastedWeight: toSafeString(rd.roastedWeight, def.roastDraft.roastedWeight),
+      greenWeight: toSafeString(rd.greenWeight, def.roastDraft.greenWeight, 24),
+      roastedWeight: toSafeString(rd.roastedWeight, def.roastDraft.roastedWeight, 24),
       priceMode: VALID_PRICE_MODES.has(rd.priceMode) ? rd.priceMode : def.roastDraft.priceMode,
-      greenPrice: toSafeString(rd.greenPrice, def.roastDraft.greenPrice),
-      bagSize: toSafeString(rd.bagSize, def.roastDraft.bagSize),
-      cupDose: toSafeString(rd.cupDose, def.roastDraft.cupDose),
+      greenPrice: toSafeString(rd.greenPrice, def.roastDraft.greenPrice, 24),
+      bagSize: toSafeString(rd.bagSize, def.roastDraft.bagSize, 24),
+      cupDose: toSafeString(rd.cupDose, def.roastDraft.cupDose, 24),
     },
     brewMode: VALID_BREW_MODES.has(raw.brewMode) ? raw.brewMode : def.brewMode,
     useGagneExact: Boolean(raw.useGagneExact),
@@ -99,16 +102,16 @@ function sanitizePrefs(raw) {
 
 export function sanitizeRoastRecord(raw) {
   if (!isPlainObject(raw)) return null;
-  const id = toSafeString(raw.id).trim();
+  const id = toSafeString(raw.id, "", 100).trim();
   if (!id) return null;
 
   return {
     id,
-    createdAt: toSafeString(raw.createdAt, new Date().toISOString()),
-    beanName: toSafeString(raw.beanName, "未命名烘焙豆"),
-    date: toSafeString(raw.date, ""),
-    roastLevelTag: toSafeString(raw.roastLevelTag, ""),
-    levelLabel: toSafeString(raw.levelLabel, ""),
+    createdAt: toSafeString(raw.createdAt, new Date().toISOString(), 40),
+    beanName: toSafeString(raw.beanName, "未命名烘焙豆", 120),
+    date: toSafeString(raw.date, "", 32),
+    roastLevelTag: toSafeString(raw.roastLevelTag, "", 80),
+    levelLabel: toSafeString(raw.levelLabel, "", 80),
     greenWeight: toSafeNumber(raw.greenWeight, 0),
     roastedWeight: toSafeNumber(raw.roastedWeight, 0),
     lossPct: toSafeNumber(raw.lossPct, 0),
@@ -124,23 +127,23 @@ export function sanitizeRoastRecord(raw) {
     costPerBag: toSafeNumber(raw.costPerBag, 0),
     cupDose: toSafeNumber(raw.cupDose, 0),
     costPerCup: toSafeNumber(raw.costPerCup, 0),
-    note: toSafeString(raw.note, ""),
+    note: toSafeString(raw.note, "", 500),
   };
 }
 
 export function sanitizeBrewRecord(raw) {
   if (!isPlainObject(raw)) return null;
-  const id = toSafeString(raw.id).trim();
+  const id = toSafeString(raw.id, "", 100).trim();
   if (!id) return null;
 
   const mode = VALID_BREW_MODES.has(raw.mode) ? raw.mode : "filter";
   return {
     id,
-    createdAt: toSafeString(raw.createdAt, new Date().toISOString()),
-    date: toSafeString(raw.date, ""),
+    createdAt: toSafeString(raw.createdAt, new Date().toISOString(), 40),
+    date: toSafeString(raw.date, "", 32),
     mode,
-    beanName: toSafeString(raw.beanName, "未命名冲煮"),
-    linkedRoastId: toSafeString(raw.linkedRoastId, ""),
+    beanName: toSafeString(raw.beanName, "未命名冲煮", 120),
+    linkedRoastId: toSafeString(raw.linkedRoastId, "", 100),
     cupBeanCost: toSafeOptionalNumber(raw.cupBeanCost),
     dose: toSafeNumber(raw.dose, 0),
     water: toSafeNumber(raw.water, 0),
@@ -148,12 +151,12 @@ export function sanitizeBrewRecord(raw) {
     tdsPct: toSafeNumber(raw.tdsPct, 0),
     eyPct: toSafeNumber(raw.eyPct, 0),
     solidsGrams: toSafeNumber(raw.solidsGrams, 0),
-    diagnosisLabel: toSafeString(raw.diagnosisLabel, ""),
+    diagnosisLabel: toSafeString(raw.diagnosisLabel, "", 80),
     badgeClass: VALID_BADGE_CLASSES.has(raw.badgeClass) ? raw.badgeClass : "",
     useGagneExact: Boolean(raw.useGagneExact),
-    grind: toSafeString(raw.grind, ""),
-    temp: toSafeString(raw.temp, ""),
-    note: toSafeString(raw.note, ""),
+    grind: toSafeString(raw.grind, "", 80),
+    temp: toSafeString(raw.temp, "", 80),
+    note: toSafeString(raw.note, "", 500),
   };
 }
 
@@ -224,11 +227,15 @@ export function getRoasts() {
 
 export function addRoastRecord(record) {
   const list = getRoasts();
+  const src = isPlainObject(record) ? record : {};
+  const safeId = toSafeString(src.id, "", 100).trim() || generateId("roast");
+  const safeCreatedAt = toSafeString(src.createdAt, "", 40).trim() || new Date().toISOString();
   const item = sanitizeRoastRecord({
-    id: generateId("roast"),
-    createdAt: new Date().toISOString(),
-    ...(isPlainObject(record) ? record : {}),
+    ...src,
+    id: safeId,
+    createdAt: safeCreatedAt,
   });
+  if (!item) return null;
   list.unshift(item);
   safeWriteJSON(KEY_ROASTS, list);
   return item;
@@ -251,11 +258,15 @@ export function getBrews() {
 
 export function addBrewRecord(record) {
   const list = getBrews();
+  const src = isPlainObject(record) ? record : {};
+  const safeId = toSafeString(src.id, "", 100).trim() || generateId("brew");
+  const safeCreatedAt = toSafeString(src.createdAt, "", 40).trim() || new Date().toISOString();
   const item = sanitizeBrewRecord({
-    id: generateId("brew"),
-    createdAt: new Date().toISOString(),
-    ...(isPlainObject(record) ? record : {}),
+    ...src,
+    id: safeId,
+    createdAt: safeCreatedAt,
   });
+  if (!item) return null;
   list.unshift(item);
   safeWriteJSON(KEY_BREWS, list);
   return item;
@@ -273,8 +284,8 @@ export function deleteBrewRecord(id) {
 function escapeCSV(val) {
   if (val === null || val === undefined) return "";
   let str = String(val);
-  // 防御 Excel/Numbers 表格公式注入（仅对非纯数字文本的前导公式字符加单引号）
-  if (typeof val === "string" && /^[=+\-@]/.test(str)) {
+  // 防御 Excel/Numbers 表格公式注入（含前导空白/制表符绕过）
+  if (typeof val === "string" && /^(?:[\t\r ]*[=+\-@]|[\t\r])/.test(str)) {
     str = `'${str}`;
   }
   if (/[",\n\r]/.test(str)) {
@@ -382,13 +393,15 @@ export function mergeBackupJSON(jsonText) {
   if (!isPlainObject(data) || (!Array.isArray(data.roasts) && !Array.isArray(data.brews))) {
     throw new Error("备份文件格式无效（需包含 roasts 或 brews 数组）");
   }
-  const incomingRoasts = Array.isArray(data.roasts) ? data.roasts : [];
-  const incomingBrews = Array.isArray(data.brews) ? data.brews : [];
+  const incomingRoasts = Array.isArray(data.roasts) ? data.roasts.slice(0, MAX_IMPORT_RECORDS) : [];
+  const incomingBrews = Array.isArray(data.brews) ? data.brews.slice(0, MAX_IMPORT_RECORDS) : [];
+  let skippedInvalid =
+    (Array.isArray(data.roasts) ? Math.max(0, data.roasts.length - MAX_IMPORT_RECORDS) : 0) +
+    (Array.isArray(data.brews) ? Math.max(0, data.brews.length - MAX_IMPORT_RECORDS) : 0);
 
   const existingRoasts = getRoasts();
   const roastIds = new Set(existingRoasts.map((r) => r.id));
   let addedRoasts = 0;
-  let skippedInvalid = 0;
 
   for (const raw of incomingRoasts) {
     const clean = sanitizeRoastRecord(raw);

@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>咖啡实验室 · 烘焙失重成本与萃取率</title>
   <meta name="description" content="适配 iPhone 14 Pro 的咖啡烘焙失重率、熟豆纯豆成本与金杯萃取率计算档案软件">
-  <meta name="theme-color" content="#14110F" id="meta-theme-color">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self';">
+  <meta name="theme-color" content="#000000" id="meta-theme-color">
 
   <!-- iOS Web App (Home Screen PWA for iPhone 14 Pro) -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="咖啡实验室">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -260,7 +261,7 @@
       </section>
 
       <!-- ============================================================== -->
-      <!-- TAB 2: 冲煮萃取率 + 蓝牙浓度仪 + 金杯图表                         -->
+      <!-- TAB 2: 冲煮萃取率 + 金杯图表                                      -->
       <!-- ============================================================== -->
       <section class="tab-panel" id="panel-brew" aria-label="冲煮萃取">
         <!-- Mode Switcher -->
@@ -273,8 +274,8 @@
         <!-- Hero Extraction Yield Card -->
         <div class="card card-hero">
           <div class="hero-top">
-            <div>
-              <div class="hero-label" id="brew-ey-formula-label">萃取率 EY（咖啡液重 × TDS ÷ 粉重）</div>
+            <div style="min-width: 0;">
+              <div class="hero-label" id="brew-ey-formula-label">萃取率 EY · 液重 × TDS ÷ 粉重</div>
               <div class="hero-value-row tabular">
                 <span class="hero-number" id="brew-ey-pct">18.46</span>
                 <span class="hero-unit">%</span>
@@ -289,28 +290,13 @@
               <span class="submetric-val" id="brew-tds-display">1.42%</span>
             </div>
             <div class="submetric">
-              <span class="submetric-label" id="brew-ratio-label">粉水比 / 粉液比</span>
-              <span class="submetric-val" id="brew-ratio-display">1:15.0 / 1:13.0</span>
+              <span class="submetric-label" id="brew-ratio-label">粉水 / 粉液比</span>
+              <span class="submetric-val submetric-ratio" id="brew-ratio-display">1:15.0 / 1:13.0</span>
             </div>
             <div class="submetric">
               <span class="submetric-label" id="brew-third-metric-label">溶出固形物</span>
               <span class="submetric-val" id="brew-solids-display">2.77 g</span>
             </div>
-          </div>
-        </div>
-
-        <!-- Bluetooth TDS Refractometer Bar -->
-        <div class="ble-bar">
-          <div class="ble-status">
-            <span class="ble-dot" id="ble-dot"></span>
-            <div class="ble-text-wrap">
-              <span class="ble-title" id="ble-status-title">蓝牙浓度仪（可选连接）</span>
-              <span class="ble-sub" id="ble-status-sub">支持 DiFluid R2 等 BLE 设备或手动输入</span>
-            </div>
-          </div>
-          <div class="ble-actions">
-            <button type="button" class="btn-sm btn-outline" id="btn-ble-measure" style="display: none;">测样</button>
-            <button type="button" class="btn-sm btn-blue" id="btn-ble-connect">蓝牙读取</button>
           </div>
         </div>
 
@@ -323,11 +309,11 @@
 
           <div class="field-group">
             <!-- Optional Link to Saved Roast Batch -->
-            <div class="field">
-              <label class="field-label" for="select-linked-roast">选用已保存熟豆（可选，自动核算单杯成本）</label>
+            <div class="field field-inline-select">
+              <label class="field-label" for="select-linked-roast">关联熟豆</label>
               <div class="input-box">
                 <select id="select-linked-roast" class="text-input">
-                  <option value="">-- 不关联（手动填写或临时计算）--</option>
+                  <option value="">不关联（手动输入）</option>
                 </select>
               </div>
             </div>
@@ -352,7 +338,7 @@
             <div class="field" id="field-brew-water">
               <div class="field-label-row">
                 <label class="field-label" for="input-brew-water" id="label-brew-water">总注水量 (Water)</label>
-                <span class="card-caption tabular" id="water-ratio-live">粉水比 1 : 15.0</span>
+                <span class="card-caption tabular" id="water-ratio-live">粉水比 1:15.0</span>
               </div>
               <div class="input-box tabular">
                 <input type="text" inputmode="decimal" id="input-brew-water" value="225.0" autocomplete="off">
@@ -544,23 +530,7 @@
   </div>
 
   <!-- ============================================================== -->
-  <!-- MODAL 1: Bluetooth Refractometer Connection & iOS Guide        -->
-  <!-- ============================================================== -->
-  <div class="modal-backdrop" id="modal-ble">
-    <div class="bottom-sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <h3 class="sheet-title">📡 蓝牙浓度仪连接</h3>
-        <button type="button" class="text-btn" data-close-modal="modal-ble">关闭</button>
-      </div>
-      <div id="ble-modal-body" style="display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
-        <!-- Populated dynamically based on Web Bluetooth availability -->
-      </div>
-    </div>
-  </div>
-
-  <!-- ============================================================== -->
-  <!-- MODAL 2: History Side-by-Side Comparison                       -->
+  <!-- MODAL 1: History Side-by-Side Comparison                       -->
   <!-- ============================================================== -->
   <div class="modal-backdrop" id="modal-compare">
     <div class="bottom-sheet">
@@ -574,7 +544,7 @@
   </div>
 
   <!-- ============================================================== -->
-  <!-- MODAL 3: iPhone 14 Pro Home Screen Installation Guide          -->
+  <!-- MODAL 2: iPhone 14 Pro Home Screen Installation Guide          -->
   <!-- ============================================================== -->
   <div class="modal-backdrop" id="modal-install">
     <div class="bottom-sheet">
@@ -585,7 +555,7 @@
       </div>
       <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
         <div class="history-note">
-          <strong>第 1 步：</strong> 确保 iPhone 14 Pro 与当前电脑连接同一个 Wi‑Fi（或部署到静态托管网址），用 iPhone 自带 <strong>Safari</strong> 打开本页面网址。
+          <strong>第 1 步：</strong> 用 iPhone 14 Pro 自带 <strong>Safari</strong> 打开本页面网址（在线访问或同 Wi‑Fi 局域网均可）。
         </div>
         <div class="history-note">
           <strong>第 2 步：</strong> 点击 Safari 底部工具栏正中间的 <strong>「分享」按钮</strong>（方框向上箭头图标）。

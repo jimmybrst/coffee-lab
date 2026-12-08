@@ -336,11 +336,11 @@ export function calculateExtraction({
     if (useGagneExact) {
       // Gagné / VST 浸泡溶质质量守恒精确修正: EY = (Water * TDS) / (Dose * (1 - TDS/100))
       eyPct = (w * t) / (d * (1 - t / 100));
-      formulaText = "萃取率 EY（注水量 × TDS ÷ [粉重×(1-TDS)]）";
+      formulaText = "萃取率 EY · Gagné 溶质修正";
     } else {
       // SCA / Scott Rao 标准浸泡式公式: EY = Water * TDS / Dose
       eyPct = (w * t) / d;
-      formulaText = "萃取率 EY（总注水量 × TDS ÷ 粉重）";
+      formulaText = "萃取率 EY · 注水量 × TDS ÷ 粉重";
     }
     solidsGrams = (d * eyPct) / 100;
   } else {
@@ -365,8 +365,8 @@ export function calculateExtraction({
     eyPct = (b * t) / d;
     solidsGrams = (b * t) / 100;
     formulaText = mode === "espresso"
-      ? "萃取率 EY（浓缩液重 × TDS ÷ 粉重）"
-      : "萃取率 EY（咖啡液重 × TDS ÷ 粉重）";
+      ? "萃取率 EY · 浓缩液重 × TDS ÷ 粉重"
+      : "萃取率 EY · 液重 × TDS ÷ 粉重";
   }
 
   // 金杯九宫格诊断

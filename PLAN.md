@@ -1,8 +1,8 @@
 # PLAN.md — 咖啡实验室（iPhone 14 Pro 烘焙失重、纯豆成本与金杯萃取 PWA）定稿方案与审核规范
 
 > **文档用途（供新对话审核 / 迭代使用）**  
-> 本文档是项目的**单一事实来源（Single Source of Truth）**，完整记录了与用户确认定稿的产品需求、数学公式、蓝牙协议规范、涉及文件职责、本机环境与技术约束、量化验收标准以及 GitHub 第一版发布计划。  
-> **当前仓库状态**：工作区已包含按本方案完成的第一版（v1）未提交代码实现（基于 `526f51a Initial commit`）。审核 Agent（Neon）可直接对照本文档执行 **「方案合理性审查 + 现有代码逐项交叉审计与验收测试」**。
+> 本文档是项目的**单一事实来源（Single Source of Truth）**，完整记录了与用户确认定稿的产品需求、数学公式、涉及文件职责、本机环境与技术约束、安全红线、量化验收标准以及 GitHub Pages 发布规范。  
+> **当前仓库状态**：已进入 **v1.2**（在 v1.1 上线与真机体验后，已精简移除 Web BLE 蓝牙浓度仪模块以聚焦极简手动录入体验，优化 iPhone 14 Pro 状态栏与冲煮页紧凑布局，并完成 CSP 与本地存储安全加固）。
 
 ---
 
@@ -13,15 +13,15 @@
 - **第一阶段（当前 v1 定稿）**：**零构建依赖的离线 PWA 手机网页应用**
   - 通过 iOS Safari「分享 → 添加到主屏幕」以 `standalone` 全屏模式独立运行，视觉与交互对齐原生 App。
   - **选型原因**：当前开发机（macOS）未安装完整 `Xcode.app` 且无 Node/npm 构建链；PWA 免编译、支持 Service Worker 全离线缓存，且**规避了苹果免费个人开发者证书每 7 天签名过期需连电脑重装的痛点**。
-- **第二阶段（预留演进路径）**：**原生 iOS App 打包（SwiftUI `WKWebView` 或 Capacitor + `CoreBluetooth`）**
-  - 代码中已在蓝牙层预留 `window.NativeBLEBridge` 原生桥接接口，后续接入原生 iOS 蓝牙时业务与界面代码无需重构。
+- **第二阶段（可选演进路径）**：**原生 iOS App 打包（SwiftUI `WKWebView` 或 Capacitor）**
+  - 当前 PWA v1.2 已移除浏览器受限的 Web BLE 模块，保持纯轻量单页离线工具；若未来演进至原生 iOS App，可在原生壳侧按需接入 `CoreBluetooth` 等硬件能力，无需重构现有计算与界面层。
 
 ### 1.2 用户已确认的三大核心功能边界
 1. **功能 1 + 功能 3 同页联动（烘焙失重率 + 熟豆纯豆成本）**
    - 用户明确选择：**同页联动，且仅核算「纯生豆失重折算后的熟豆纯原料成本」**（`元/kg`、`元/500g`、`元/g`、`元/包`、`元/杯` 及本锅预计出包/出杯数），**不掺杂**包装袋、水电燃气、人工分摊或毛利率反推等冗余输入，保持极简顺手。
-2. **功能 2（咖啡冲煮萃取率 + 蓝牙浓度仪支持 + 金杯图表）**
+2. **功能 2（咖啡冲煮萃取率 + 金杯图表）**
    - 用户明确选择：同时支持 **手冲/滴滤**、**意式浓缩 (Espresso)**、**浸泡式（杯测/法压/聪明杯）** 三种模式切换，各模式独立记忆输入草稿，并配备 **18%–22% 金杯区间可视化图表** 与九宫格风味调整建议。
-   - 浓度仪（TDS 折射仪）：优先保障手动输入（数字键盘 + 微调步进器）1 秒完成；同时内置蓝牙 BLE 读取能力（原生支持市面主流开源协议的 **DiFluid R2 Extract** 及通用 BLE 数值透传，针对 iOS Safari 限制提供 **Bluefy** 蓝牙浏览器直连引导与一键模拟读数体验）。
+   - 浓度仪（TDS 折射仪）：v1.2 移除网页蓝牙连接条与弹窗，专注数字键盘 + 精细 `− / +` 步进器 1 秒录入，减少界面干扰并适配 iPhone Safari 主屏模式。
 3. **本地历史档案、横向对比与备份导出**
    - 用户明确选择：需要本地保存**烘焙批次**与**冲煮记录**，支持跨页关联（冲煮时可选用已存熟豆自动算出该杯粉量的纯豆成本）、关键词搜索、一键「载入复算」、勾选 2–3 条记录**横向对比**，以及 **CSV 表格导出**与 **JSON 备份导入/恢复**。
 
@@ -29,7 +29,7 @@
 
 ## 2. 核心业务逻辑与数学公式规范
 
-审核时需严格核对代码实现（主要在 `js/formulas.js` 与 `js/bluetooth.js`）是否与以下物理及数学定义完全一致：
+审核时需严格核对代码实现（主要在 `js/formulas.js`）是否与以下物理及数学定义完全一致：
 
 ### 2.1 烘焙失重率与出品率
 设生豆入锅重为 $W_{\text{green}}$ (g)，熟豆冷却除银皮后净重为 $W_{\text{roasted}}$ (g)，合法条件为 $W_{\text{green}} > 0$ 且 $0 < W_{\text{roasted}} \le W_{\text{green}}$：
@@ -86,21 +86,6 @@
        $$\text{EY}_{\text{exact}} (\%) = \frac{W_{\text{water}} \times \text{TDS (\%)}}{D \times \left(1 - \frac{\text{TDS (\%)}}{100}\right)}$$
    - **金杯目标区间**：$\text{EY} \in [18.0\%,\; 22.0\%]$，$\text{TDS} \in [1.15\%,\; 1.45\%]$。
 
-### 2.4 蓝牙浓度仪通讯协议规范 (`js/bluetooth.js`)
-1. **原生桥接预留**：优先检测 `window.NativeBLEBridge`，供未来原生 iOS 壳注入 `CoreBluetooth` 读数。
-2. **DiFluid R2 Extract 官方 BLE GATT 协议**：
-   - Service UUID：`0x00FF`（兼容 `0x00EE`）
-   - Characteristic UUID：`0xAA01`（订阅 Notify + Write 指令）
-   - 数据帧格式：`[0xDF, 0xDF, func, cmd, dataLen, ...data, checksum]`
-   - 校验和规则：`checksum === (sum(bytes[0 .. 4 + dataLen]) & 0xFF)`，校验失败必须丢弃或标记错误，严禁误填脏数据。
-   - `func === 0x03` 测样数据包解析：
-     - `data[0] === 0x00`：测样状态（`0` 完成、`11` 测样中、`3` 样品槽无液体）
-     - `data[0] === 0x01`：棱镜与样品槽双温度传感器（Big-Endian `uint16 / 10.0` °C）
-     - `data[0] === 0x02`：TDS 结果包，`data[1..2]` 为 Big-Endian `uint16`，$\text{TDS (\%)} = \text{uint16} / 100.0$
-   - 远程触发单次测样指令：`Uint8Array([0xDF, 0xDF, 0x03, 0x00, 0x00, 0xC1])`。
-3. **通用 BLE 兼容回退**：当收到非 `0xDF 0xDF` 帧时，尝试按 UTF-8 文本提取 `(0, 30)` 范围内的浮点数值（兼容串口透传型蓝牙折射仪）。
-4. **iOS Safari 降级体验**：当检测到 `navigator.bluetooth` 不可用时，弹窗清晰说明苹果对 iOS Safari 的限制、提供 **Bluefy** 浏览器使用指引，并提供一键「模拟浓度仪蓝牙读数」按钮验证自动填入与金杯打点流程。
-
 ---
 
 ## 3. 涉及文件清单与职责边界
@@ -109,20 +94,20 @@
 
 | 文件路径 | 模块职责与边界约束 |
 | :--- | :--- |
-| `index.html` | 单页应用语义骨架、iPhone 14 Pro 视口与 Apple PWA Meta 声明、三栏底部 Tab 面板、三个底部弹窗（蓝牙连接、横向对比、主屏安装指引）。不包含内联业务脚本。 |
-| `manifest.webmanifest` | 标准 PWA 清单（`display: "standalone"`, `orientation: "portrait"`, 主题背景色 `#14110F`, 多尺寸图标声明）。 |
-| `sw.js` | 离线优先（Stale-While-Revalidate / Cache Fallback）Service Worker，预缓存全部 HTML/CSS/JS/图标静态资源，确保无网环境下完整可用。 |
-| `css/styles.css` | 视觉设计系统（默认浓缩深色主题 + 羊皮纸浅色主题切换）、iPhone 14 Pro `env(safe-area-inset-top/bottom)` 安全区适配、桌面浏览器 `393 × 852` 仿真机身外框、`tabular-nums` 等宽数字排版。 |
+| `index.html` | 单页应用语义骨架、严格 CSP 安全策略、iPhone 14 Pro 视口与 Apple PWA Meta 声明（`theme-color: #000000` / `status-bar-style: default`）、三栏底部 Tab 面板、两个底部弹窗（横向对比、主屏安装指引）。不包含内联业务脚本。 |
+| `manifest.webmanifest` | 标准 PWA 清单（`display: "standalone"`, `orientation: "portrait"`, 纯黑主题与启动底色 `#000000`, `any`/`maskable` 多尺寸图标声明）。 |
+| `sw.js` | 离线优先（Stale-While-Revalidate + 离线导航兜底）Service Worker（`coffee-lab-pwa-v3`），预缓存全部 12 项静态资源，确保无网环境下完整可用。 |
+| `css/styles.css` | 视觉设计系统（默认浓缩深色主题 + 羊皮纸浅色主题切换）、iPhone 14 Pro 安全区与 `standalone` 隐藏安装引导适配、紧凑冲煮比例栏与行内下拉选择器、桌面浏览器 `393 × 852` 仿真机身外框、`tabular-nums` 等宽数字排版。 |
 | `js/formulas.js` | **纯函数计算层（零 DOM 依赖）**：烘焙失重率、纯豆成本三模式换算、三模式萃取率与 Gagné 修正、液重吸水估算、金杯九宫格诊断与冲煮调整建议。必须可独立单元测试。 |
-| `js/chart.js` | **SVG 金杯控制图渲染层**：自适应手冲/浸泡与意式浓缩两套纵轴量纲，绘制网格、等水粉比/粉液比斜线、18%–22% 金杯甜区、近期同模式历史幽灵点及当前发光落点（含越界坐标安全钳制）。 |
-| `js/bluetooth.js` | **蓝牙硬件通讯层**：包含纯函数 `parseDiFluidPacket`、`buildDiFluidSingleTestCommand`、`parseGenericTdsPayload` 以及状态管理类 `RefractometerBLE`。 |
-| `js/storage.js` | **本地持久化与备份层**：封装 `localStorage` 读写异常保护、输入草稿自动记忆、烘焙/冲煮 CRUD、带 UTF-8 BOM (`\uFEFF`) 的 CSV 生成器、幂等去重的 JSON 备份合并导入与示例数据注入。 |
-| `js/app.js` | **界面状态与事件控制器**：连接 DOM 事件、`+/-` 微调步进器、快捷规格胶囊、跨页熟豆成本关联、历史检索与 2–3 条横向对比表渲染、Service Worker 注册。 |
+| `js/chart.js` | **SVG 金杯控制图渲染层**：自适应手冲/浸泡与意式浓缩两套纵轴量纲，绘制网格、等水粉比/粉液比斜线、18%–22% 金杯甜区、近期同模式历史幽灵点及当前发光落点（含越界坐标安全钳制与非法点过滤）。 |
+| `js/storage.js` | **本地持久化与安全备份层**：封装 `localStorage` 读写异常保护与状态暴露、白名单数据清洗与字符串长度上限、输入草稿自动记忆、烘焙/冲煮 CRUD、带 UTF-8 BOM (`\uFEFF`) 且防公式注入的 CSV 生成器、幂等去重且限量的 JSON 备份合并导入与示例数据注入。 |
+| `js/app.js` | **界面状态与事件控制器**：连接 DOM 事件、`+/-` 微调步进器、快捷规格胶囊、跨页熟豆成本关联、历史检索与 2–3 条横向对比表渲染、导入文件体积校验、Service Worker 注册与平滑热更新。 |
 | `assets/icon.svg` | 咖啡豆 + 金杯弧线 + 折射仪液滴定制矢量图标。 |
-| `assets/apple-touch-icon.png` | `180×180` iOS 主屏幕专用高清 PNG 图标。 |
-| `assets/icon-192.png` / `assets/icon-512.png` | `192×192` 与 `512×512` PWA 标准 PNG 图标。 |
-| `README.md` | 快速启动命令、iPhone 14 Pro 局域网/主屏安装步骤与功能说明。 |
+| `assets/apple-touch-icon.png` | `180×180` iOS 主屏幕专用满出血高清 PNG 图标。 |
+| `assets/icon-192.png` / `assets/icon-512.png` | `192×192` 与 `512×512` PWA 标准满出血 PNG 图标。 |
+| `README.md` | 在线地址、iPhone 14 Pro 主屏安装步骤与本地预览说明。 |
 | `PLAN.md` | 本定稿方案、技术约束与审核验收规范文档。 |
+| `项目进度.md` | 里程碑、每轮审核修复清单与自动化验证记录。 |
 
 ---
 
@@ -139,8 +124,9 @@
    - 顶部 Header 必须计入 `env(safe-area-inset-top)` 以避让 iPhone 14 Pro 灵动岛（独立主屏模式下约 `59pt`）；底部 TabBar 与浮动弹窗必须计入 `env(safe-area-inset-bottom)` 以避让底部横条（约 `34pt`）。
    - 动态变化的数值区域必须应用 `font-variant-numeric: tabular-nums`，防止增减步进时数字抖动。
 3. **安全性与健壮性约束**：
-   - 所有写入 `innerHTML` 的用户自定义文本（豆名、烘焙度备注、研磨度、风味笔记等）**必须经过 HTML 转义 (`escapeHTML`)**，严防存储型或导入 JSON 触发的 DOM XSS。
-   - `localStorage` 读写与 JSON 导入必须具备 `try/catch` 容错，损坏数据不得导致应用启动崩溃。
+   - 所有写入 `innerHTML` 的用户自定义文本（豆名、烘焙度备注、研磨度、风味笔记等）**必须经过 HTML 转义 (`escapeHTML`)**，配合页面级严格 `Content-Security-Policy`（`script-src 'self'`）纵深防御存储型或导入 JSON 触发的 DOM XSS。
+   - `localStorage` 读写与 JSON 导入必须具备 `try/catch` 容错、白名单字段清洗、字符串长度限制、单次导入条数与文件体积限制（`≤ 5MB` / 单表 `≤ 2000` 条），损坏或恶意数据不得导致应用崩溃或存储 DoS。
+   - CSV 导出必须带 UTF-8 BOM 并防御公式注入（中和前导 `= + - @` 及前导制表符/空白绕过）。
    - `sw.js` 中的 `PRECACHE_ASSETS` 列表必须与磁盘真实静态文件路径 100% 匹配（任一路径 404 会导致 `cache.addAll` 整个安装事务失败）。
 
 ---
@@ -165,11 +151,10 @@
     - 关闭 Gagné 修正 → 期望 `EY = 20.83%`（`200 × 1.25 / 12`）；
     - 开启 Gagné 修正 → 期望 `EY = 21.10%`（`200 × 1.25 / (12 × 0.9875)`）。
 
-### 5.2 蓝牙协议解析与容错验收
-- [ ] **DiFluid R2 数据帧解码**：
-  - 给定合法 TDS 数据帧 `[0xDF, 0xDF, 0x03, 0x00, 0x03, 0x02, 0x00, 0x8A, 0x50]`（校验和 `(0xDF+0xDF+0x03+0x00+0x03+0x02+0x00+0x8A) & 0xFF = 0x50`，`0x008A = 138`）→ 必须精确解析出 `type: "tds", tdsPct: 1.38`。
-  - 篡改末位校验和字节时 → 必须返回 `checksum_error` 并拒绝更新界面 TDS 输入框。
-  - 远程测样指令生成必须精确为 `[0xDF, 0xDF, 0x03, 0x00, 0x00, 0xC1]`。
+### 5.2 安全与数据导入导出验收
+- [ ] **CSP 与 DOM XSS 纵深防御**：`index.html` 声明严格 `Content-Security-Policy`（禁止内联脚本与外域脚本），导入含 `<img src=x onerror=alert(1)>`、`__proto__`、非字符串 `id`、超长字段（`> 1000` 字符）的 JSON 时，渲染输出全部安全转义且长度受控。
+- [ ] **CSV 防公式注入**：包含 `=CMD|...`、`+SUM(...)`、`-1+1`、`@SUM` 及前导 `\t=1+1` / `" =1+1"` 的字段在导出 CSV 中均被安全中和。
+- [ ] **隐私与密钥零泄露**：全仓库无真实邮箱、Token、API Key、本机敏感绝对路径或残留废弃模块。
 
 ### 5.3 界面绑定、图表、存储与离线 PWA 验收
 - [ ] **DOM ID 零断链**：`js/app.js` 中引用的所有静态 DOM ID 必须在 `index.html` 中 100% 存在。
@@ -188,11 +173,10 @@
 
 ---
 
-## 6. 第一版 GitHub 提交与上线计划（待 Neon 审核通过后执行）
+## 6. GitHub Pages 线上发布与迭代规范
 
-1. **前置核对项（提交前与用户确认）**：
-   - **GitHub 仓库配置确认**：正式建仓推送前确认目标 GitHub 用户名、仓库名称（建议如 `coffee-lab`）及可见性（建议 `Public` 以便免费开启 GitHub Pages）。
-   - **Git 隐私提交身份与认证**：推送前需配置干净的 `git config user.name` 与 GitHub 匿名邮箱（`<ID>+<username>@users.noreply.github.com`），重写本地默认初始提交作者信息，并完成 `gh auth login`（或通过 Token 安全认证）。
-2. **推荐上线方式（GitHub Pages）**：
-   - 本项目所有资源引用（`manifest.webmanifest`、`sw.js`、`css/`、`js/`、`assets/`）均已采用相对路径 `./` 编写，天然兼容 `https://<username>.github.io/<repo>/` 子路径部署。
-   - 第一版推送到 GitHub `main` 分支并开启 GitHub Pages 后，用户的 **iPhone 14 Pro** 可直接通过 HTTPS 网址在蜂窝网络/任意 Wi‑Fi 下访问并「添加到主屏幕」，获得完整的离线 Service Worker 缓存体验。
+1. **已启用线上仓库与部署**：
+   - 公开仓库：`https://github.com/jimmybrst/coffee-lab`（`main` 分支，使用匿名提交邮箱 `users.noreply.github.com`）。
+   - GitHub Pages 线上地址：`https://jimmybrst.github.io/coffee-lab/`。
+2. **版本升级与真机刷新**：
+   - 每次修改静态资源后同步递增 `sw.js` 中的 `CACHE_NAME`（当前 `coffee-lab-pwa-v3`），确保 iPhone 14 Pro 主屏 PWA 后台自动拉取新版并平滑更新缓存。
