@@ -20,6 +20,13 @@
 </head>
 <body>
   <div class="app-shell">
+    <!-- Pure Black OLED / Milk Coffee Ambient Fluid Layer -->
+    <div class="liquid-bg" id="liquid-bg" data-fluid-mood="default" aria-hidden="true">
+      <span class="liquid-blob blob-1"></span>
+      <span class="liquid-blob blob-2"></span>
+      <span class="liquid-blob blob-3"></span>
+    </div>
+
     <!-- Top Header (Safe Area Adapted for iPhone 14 Pro Dynamic Island) -->
     <header class="app-header">
       <div class="brand-group">
@@ -301,20 +308,35 @@
         </div>
 
         <!-- Brew Parameters Inputs -->
-        <div class="card">
+        <div class="card card-brew-params" id="card-brew-params">
           <div class="card-header">
             <h2 class="card-title">💧 冲煮与浓度参数</h2>
             <span class="badge badge-gold tabular" id="linked-cup-cost-badge" style="display: none;">本杯豆成本 --</span>
           </div>
 
           <div class="field-group">
-            <!-- Optional Link to Saved Roast Batch -->
-            <div class="field field-inline-select">
-              <label class="field-label" for="select-linked-roast">关联熟豆</label>
-              <div class="input-box">
-                <select id="select-linked-roast" class="text-input">
-                  <option value="">不关联（手动输入）</option>
-                </select>
+            <!-- Optional Link to Saved Roast Batch (Dual-Track Liquid Glass Select) -->
+            <div class="field field-inline-select" id="field-linked-roast">
+              <label class="field-label" id="label-linked-roast" for="glass-select-trigger">关联熟豆</label>
+              <select id="select-linked-roast" class="sr-only-select" tabindex="-1" aria-hidden="true">
+                <option value="">不关联（手动输入）</option>
+              </select>
+              <div class="glass-select" id="glass-linked-roast">
+                <button
+                  type="button"
+                  class="glass-select-trigger"
+                  id="glass-select-trigger"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  aria-controls="glass-select-menu"
+                  aria-labelledby="label-linked-roast glass-select-label"
+                >
+                  <span class="glass-select-label" id="glass-select-label">不关联（手动输入）</span>
+                  <svg class="glass-select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5.5 7.5L10 12l4.5-4.5"/>
+                  </svg>
+                </button>
+                <div class="glass-select-menu" id="glass-select-menu" role="listbox" aria-labelledby="label-linked-roast" hidden></div>
               </div>
             </div>
 

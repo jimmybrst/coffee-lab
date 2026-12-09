@@ -45,9 +45,9 @@ export function renderGoldenCupChart(container, { mode = "filter", eyPct = 0, td
     const isGoldenEdge = xt === 18 || xt === 22;
     gridLines.push(`
       <line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}"
-        stroke="currentColor" stroke-opacity="${isGoldenEdge ? 0.28 : 0.1}"
+        stroke="currentColor" stroke-opacity="${isGoldenEdge ? 0.34 : 0.13}"
         stroke-dasharray="${isGoldenEdge ? "3,3" : "none"}" stroke-width="1" />
-      <text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">${xt}%</text>
+      <text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.72">${xt}%</text>
     `);
   }
 
@@ -57,9 +57,9 @@ export function renderGoldenCupChart(container, { mode = "filter", eyPct = 0, td
     const label = mode === "espresso" ? `${yt.toFixed(0)}%` : `${yt.toFixed(2)}%`;
     gridLines.push(`
       <line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}"
-        stroke="currentColor" stroke-opacity="${isGoldenEdge ? 0.28 : 0.1}"
+        stroke="currentColor" stroke-opacity="${isGoldenEdge ? 0.34 : 0.13}"
         stroke-dasharray="${isGoldenEdge ? "3,3" : "none"}" stroke-width="1" />
-      <text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="currentColor" opacity="0.65">${label}</text>
+      <text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="currentColor" opacity="0.72">${label}</text>
     `);
   }
 
@@ -166,10 +166,10 @@ export function renderGoldenCupChart(container, { mode = "filter", eyPct = 0, td
       <!-- 语义分区微标 -->
       <text x="${((gx1 + gx2) / 2).toFixed(1)}" y="${(gy1 + 12).toFixed(1)}"
         text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--accent-green)" opacity="0.95">理想金杯区</text>
-      <text x="${(padL + 6)}" y="${(padT + 12)}" font-size="8" fill="currentColor" opacity="0.42">浓·萃取不足</text>
-      <text x="${(padL + plotW - 6)}" y="${(padT + 12)}" text-anchor="end" font-size="8" fill="currentColor" opacity="0.42">浓·过萃</text>
-      <text x="${(padL + 6)}" y="${(padT + plotH - 6)}" font-size="8" fill="currentColor" opacity="0.42">淡·萃取不足</text>
-      <text x="${(padL + plotW - 6)}" y="${(padT + plotH - 6)}" text-anchor="end" font-size="8" fill="currentColor" opacity="0.42">淡·过萃</text>
+      <text x="${(padL + 6)}" y="${(padT + 12)}" font-size="8" fill="currentColor" opacity="0.52">浓·萃取不足</text>
+      <text x="${(padL + plotW - 6)}" y="${(padT + 12)}" text-anchor="end" font-size="8" fill="currentColor" opacity="0.52">浓·过萃</text>
+      <text x="${(padL + 6)}" y="${(padT + plotH - 6)}" font-size="8" fill="currentColor" opacity="0.52">淡·萃取不足</text>
+      <text x="${(padL + plotW - 6)}" y="${(padT + plotH - 6)}" text-anchor="end" font-size="8" fill="currentColor" opacity="0.52">淡·过萃</text>
 
       <!-- 历史同模式点与当前落点 -->
       <g clip-path="url(#plot-clip)">

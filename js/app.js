@@ -104,13 +104,28 @@ function applyTheme(theme) {
   if (icon) icon.textContent = state.theme === "dark" ? "☀️" : "🌙";
   const metaTheme = $("meta-theme-color");
   if (metaTheme) {
-    metaTheme.setAttribute("content", state.theme === "dark" ? "#000000" : "#F7F3ED");
+    metaTheme.setAttribute("content", state.theme === "dark" ? "#000000" : "#F6F2EC");
   }
   savePrefs({ theme: state.theme });
 }
 
+function setFluidMood(mood = "default") {
+  const bg = $("liquid-bg");
+  if (!bg) return;
+  const safeMood = mood === "golden" || mood === "over" ? mood : "default";
+  bg.setAttribute("data-fluid-mood", safeMood);
+}
+
+function triggerGlassPulse(el) {
+  if (!el || !el.classList) return;
+  el.classList.remove("glass-pulse");
+  void el.offsetWidth;
+  el.classList.add("glass-pulse");
+}
+
 function switchTab(tabName) {
   state.activeTab = tabName;
+  closeGlassSelect();
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     const active = btn.dataset.tab === tabName;
     btn.classList.toggle("active", active);
@@ -123,8 +138,11 @@ function switchTab(tabName) {
   if (tabName === "brew") {
     refreshLinkedRoastSelect();
     updateBrewCalculations();
-  } else if (tabName === "history") {
-    renderHistoryList();
+  } else {
+    setFluidMood("default");
+    if (tabName === "history") {
+      renderHistoryList();
+    }
   }
 }
 
@@ -378,22 +396,103 @@ function setBrewMode(mode, savePrevious = true) {
   updateBrewCalculations();
 }
 
+function closeGlassSelect() {
+  const wrap = $("glass-linked-roast");
+  const trigger = $("glass-select-trigger");
+  const menu = $("glass-select-menu");
+  const card = $("card-brew-params");
+  if (wrap) wrap.classList.remove("open");
+  if (trigger) trigger.setAttribute("aria-expanded", "false");
+  if (menu) menu.hidden = true;
+  if (card) card.classList.remove("dropdown-open");
+}
+
+function openGlassSelect() {
+  const wrap = $("glass-linked-roast");
+  const trigger = $("glass-select-trigger");
+  const menu = $("glass-select-menu");
+  const card = $("card-brew-params");
+  if (wrap) wrap.classList.add("open");
+  if (trigger) trigger.setAttribute("aria-expanded", "true");
+  if (menu) menu.hidden = false;
+  if (card) card.classList.add("dropdown-open");
+}
+
+function toggleGlassSelect() {
+  const wrap = $("glass-linked-roast");
+  if (!wrap) return;
+  if (wrap.classList.contains("open")) {
+    closeGlassSelect();
+  } else {
+    openGlassSelect();
+  }
+}
+
+function syncGlassSelectUI() {
+  const select = $("select-linked-roast");
+  const labelEl = $("glass-select-label");
+  const menu = $("glass-select-menu");
+  const currentVal = select ? String(select.value || "") : "";
+  const roasts = getRoasts();
+  const matched = currentVal ? roasts.find((r) => r.id === currentVal) : null;
+
+  if (labelEl) {
+    if (matched) {
+      const costPerG = Number(matched.roastedCostPerGram || 0);
+      labelEl.textContent = `${matched.beanName} (${fmtNum(matched.lossPct, 1)}% · ¥${fmtNum(costPerG * 1000, 0)}/kg)`;
+    } else {
+      labelEl.textContent = "不关联（手动输入）";
+    }
+  }
+
+  if (menu && typeof menu.querySelectorAll === "function") {
+    menu.querySelectorAll("[data-glass-option]").forEach((opt) => {
+      const isSelected = String(opt.dataset.value || "") === currentVal;
+      opt.classList.toggle("selected", isSelected);
+      opt.setAttribute("aria-selected", String(isSelected));
+    });
+  }
+}
+
 function refreshLinkedRoastSelect() {
   const select = $("select-linked-roast");
   if (!select) return;
   const currentVal = select.value;
   const roasts = getRoasts();
 
+  const hasCurrent = Boolean(currentVal && roasts.some((r) => r.id === currentVal));
+  const nextVal = hasCurrent ? currentVal : "";
+
   const options = [`<option value="">不关联（手动输入）</option>`];
+  const glassOptions = [
+    `<button type="button" class="glass-select-option ${nextVal === "" ? "selected" : ""}" role="option" aria-selected="${nextVal === "" ? "true" : "false"}" data-glass-option="1" data-value="">
+      <span class="glass-opt-title">不关联（手动输入）</span>
+      <span class="glass-opt-sub">手动填写豆名或临时计算</span>
+    </button>`,
+  ];
+
   for (const r of roasts) {
     const costPerG = Number(r.roastedCostPerGram || 0);
     const label = `${escapeHTML(r.beanName)} (${fmtNum(r.lossPct, 1)}%失重 · ¥${fmtNum(costPerG * 1000, 0)}/kg)`;
     options.push(`<option value="${escapeHTML(r.id)}">${label}</option>`);
+
+    const isSelected = nextVal === r.id;
+    glassOptions.push(
+      `<button type="button" class="glass-select-option ${isSelected ? "selected" : ""}" role="option" aria-selected="${isSelected ? "true" : "false"}" data-glass-option="1" data-value="${escapeHTML(r.id)}">
+        <span class="glass-opt-title">${escapeHTML(r.beanName)}</span>
+        <span class="glass-opt-sub tabular">${fmtNum(r.lossPct, 1)}%失重 · ¥${fmtNum(costPerG * 1000, 0)}/kg</span>
+      </button>`
+    );
   }
+
   select.innerHTML = options.join("");
-  if (currentVal && roasts.some((r) => r.id === currentVal)) {
-    select.value = currentVal;
+  select.value = nextVal;
+
+  const menu = $("glass-select-menu");
+  if (menu) {
+    menu.innerHTML = glassOptions.join("");
   }
+  syncGlassSelectUI();
 }
 
 function getSelectedLinkedRoast() {
@@ -444,6 +543,19 @@ function updateBrewCalculations() {
 
   $("brew-solids-display").textContent = res.valid ? `${res.solidsGrams.toFixed(2)} g` : "--";
   $("brew-advice-box").textContent = res.advice;
+
+  // 冲煮页流体氛围联动：金杯理想区间 → 翡翠绿微光；过萃 → 深红棕微光；其余恢复默认
+  if (state.activeTab === "brew") {
+    if (!res.valid) {
+      setFluidMood("default");
+    } else if (res.badgeClass === "badge-green") {
+      setFluidMood("golden");
+    } else if (res.badgeClass === "badge-roast") {
+      setFluidMood("over");
+    } else {
+      setFluidMood("default");
+    }
+  }
 
   // 若关联了烘焙豆，实时核算这杯冲煮用粉量的纯豆成本！
   const linkedRoast = getSelectedLinkedRoast();
@@ -757,8 +869,20 @@ function bindEvents() {
     });
   });
 
-  // 通用 + / - 步进按钮
+  // 通用 + / - 步进按钮、快捷预设与自定义玻璃下拉外部点击关闭
   document.addEventListener("click", (ev) => {
+    const glassWrap = $("glass-linked-roast");
+    if (glassWrap && glassWrap.classList.contains("open")) {
+      const labelEl = $("label-linked-roast");
+      const insideGlass = typeof glassWrap.contains === "function"
+        ? glassWrap.contains(ev.target)
+        : Boolean(ev.target?.closest?.("#glass-linked-roast"));
+      const onLabel = Boolean(labelEl && (ev.target === labelEl || labelEl.contains?.(ev.target)));
+      if (!insideGlass && !onLabel) {
+        closeGlassSelect();
+      }
+    }
+
     const stepBtn = ev.target.closest("[data-step-target]");
     if (stepBtn) {
       const target = $(stepBtn.dataset.stepTarget);
@@ -772,6 +896,8 @@ function bindEvents() {
       const outDecimals = Math.max(stepDecimals, currDecimals);
       const next = Math.max(0, Number((curr + step).toFixed(Math.max(outDecimals, 3))));
       target.value = outDecimals > 0 ? next.toFixed(outDecimals) : String(next);
+      triggerGlassPulse(stepBtn);
+      triggerGlassPulse(target.closest?.(".input-box"));
       target.dispatchEvent(new Event("input", { bubbles: true }));
       return;
     }
@@ -781,7 +907,25 @@ function bindEvents() {
       const target = $(presetBtn.dataset.presetTarget);
       if (!target) return;
       target.value = presetBtn.dataset.val;
+      triggerGlassPulse(presetBtn);
+      triggerGlassPulse(target.closest?.(".input-box"));
       target.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+
+  document.addEventListener("animationend", (ev) => {
+    if (ev.target?.classList?.contains("glass-pulse")) {
+      ev.target.classList.remove("glass-pulse");
+    }
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      const glassWrap = $("glass-linked-roast");
+      if (glassWrap && glassWrap.classList.contains("open")) {
+        closeGlassSelect();
+        $("glass-select-trigger")?.focus?.();
+      }
     }
   });
 
@@ -816,11 +960,28 @@ function bindEvents() {
     }
     const est = estimateBeverageFromWater(water, dose, 2.0);
     $("input-brew-bev").value = est.toFixed(1);
+    triggerGlassPulse($("input-brew-bev").closest?.(".input-box"));
     updateBrewCalculations();
     showToast(`已按 2.0 倍粉层吸水估算液重：${est.toFixed(1)}g`);
   });
 
+  $("glass-select-trigger")?.addEventListener("click", () => {
+    toggleGlassSelect();
+  });
+
+  $("glass-select-menu")?.addEventListener("click", (ev) => {
+    const optBtn = ev.target.closest("[data-glass-option]");
+    if (!optBtn) return;
+    const select = $("select-linked-roast");
+    if (!select) return;
+    select.value = optBtn.dataset.value ?? "";
+    syncGlassSelectUI();
+    closeGlassSelect();
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
   $("select-linked-roast").addEventListener("change", () => {
+    syncGlassSelectUI();
     const linked = getSelectedLinkedRoast();
     if (linked) {
       $("input-brew-bean").value = linked.beanName;
@@ -919,6 +1080,7 @@ function bindEvents() {
       if (select) {
         const hasMatch = b.linkedRoastId && getRoasts().some((r) => r.id === b.linkedRoastId);
         select.value = hasMatch ? b.linkedRoastId : "";
+        syncGlassSelectUI();
       }
       setBrewMode(mode, false);
       switchTab("brew");
