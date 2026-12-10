@@ -1,4 +1,4 @@
-const CACHE_NAME = "coffee-lab-pwa-v5";
+const CACHE_NAME = "coffee-lab-pwa-v6";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
