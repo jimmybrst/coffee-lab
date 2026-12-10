@@ -1,9 +1,9 @@
 # PLAN.md — Tianny Coffee Lab（iPhone 14 Pro 烘焙失重、纯豆成本与金杯萃取 PWA）定稿方案与审核规范
 
-> **文档用途（单一事实来源 · 供子代理开发与独立审核使用）**  
-> 本文档完整记录了与用户确认定稿的产品需求、数学公式、涉及文件职责、本机环境与安全技术红线、量化验收标准，以及当前待执行的 **v1.4「Tianny Coffee Lab 品牌与新图标焕新 + 去软件刘海通透顶栏 + 规格与金杯参数精调」升级实施方案**。  
-> **当前仓库基线**：`v1.3`（提交 `3e95939`，已上线 `https://jimmybrst.github.io/coffee-lab/`，已完成纯黑 OLED + 液态流动背景 + Liquid Glass 动态玻璃控件升级，`sw.js` 为 `coffee-lab-pwa-v4`）。  
-> **当前待执行目标**：由子代理严格对照本文档 **第 8 节（v1.4 品牌图标、无刘海顶栏与烘焙/冲煮细节精调详细技术规格）** 及 **第 4、5 节约束与验收标准** 完成代码与图标升级，并跑通全量自动化回归验证。
+> **文档用途（单一事实来源 · 供开发、子代理迭代与独立审核使用）**  
+> 本文档完整记录了与用户确认定稿的产品需求、数学公式、涉及文件职责、本机环境与安全技术红线、量化验收标准，以及已完整落地并上线的 **v1.3（纯黑 OLED 流体与液态玻璃）**、**v1.4（Tianny Coffee Lab 品牌与图标焕新、无边框自然流顶栏、规格与意式 `8%–12%` 精调）** 与 **v1.5（全屏通铺渐进模糊状态栏与无文字纯净图标）** 全部技术规格。  
+> **当前仓库基线**：**`v1.5`**（`v1.4` 提交 `760745c` → `v1.5` 提交 `a35dcd8`，已上线 `https://jimmybrst.github.io/coffee-lab/`，`sw.js` 为 `coffee-lab-pwa-v6`）。  
+> **当前状态**：v1.1–v1.5 全部需求与 118 项自动化回归及深度安全隐私审计已全绿通过，本文档作为后续 `v1.6+` 迭代的单一事实来源。
 
 ---
 
@@ -66,19 +66,19 @@
 
 ## 3. 涉及文件清单与职责边界
 
-| 文件路径 | 模块职责与 v1.4 涉及变更说明 |
+| 文件路径 | 模块职责与 v1.4 / v1.5 现状说明 |
 | :--- | :--- |
-| `assets/apple-touch-icon.png` | `180×180` iOS 主屏幕专用满出血 PNG 图标（**v1.4 替换为用户提供的全新品牌图标**）。 |
-| `assets/icon-192.png` / `assets/icon-512.png` | `192×192` 与 `512×512` PWA 标准满出血 PNG 图标（**v1.4 替换为用户提供的全新品牌图标**；同时移除旧版 `assets/icon.svg`）。 |
-| `manifest.webmanifest` | PWA 清单。**v1.4 变更**：`name` 改为 `"Tianny Coffee Lab"`，`short_name` 改为 `"Tianny Lab"`，移除旧 `assets/icon.svg` 图标条目。 |
-| `index.html` | 页面骨架与 PWA Meta。**v1.4 变更**：更新标题与主屏短名（`Tianny Lab`）、顶栏品牌改为 `[新图标] Tianny Coffee Lab` 并移除下方副标题、生豆快捷克重改为 `100g/227g/454g/500g/1kg`、删除熟豆旁「冷却除银皮后净重」、单包克重改为 `100g/200g/227g/250g/454g/1kg`、冲煮页移除 `#btn-estimate-bev` 估算按钮。 |
-| `css/styles.css` | 视觉设计系统。**v1.4 变更**：取消 `.app-header` 软件刘海（移除 `sticky` 吸顶、毛玻璃底板与底边框，改为无背景无边框透明自然流顶栏）；新增单包克重 6 胶囊 `3×2` 等宽网格排版样式；清理废弃估算按钮样式。 |
-| `js/formulas.js` | 纯函数计算层。**v1.4 变更**：意式浓缩 `tdsMin: 8.0, tdsMax: 12.0`；更新手冲未填液重时的文字建议（不再提及已移除的估算按钮）。 |
-| `js/app.js` | 界面交互控制器。**v1.4 变更**：彻底移除 `#btn-estimate-bev` 的 DOM 读取与点击事件监听（防空指针异常）；意式浓缩提示文案同步改为 `浓缩理想参考 8.0% – 12.0%`；备份导出文件名前缀同步更新为 `Tianny_Coffee_Lab_备份_`。 |
-| `js/chart.js` | SVG 金杯控制图渲染层：读取 `getModeConfig("espresso")` 后自动将意式浓缩绿色金杯甜区扩展对齐至纵轴 `8% – 12%` 主刻度线。 |
+| `assets/apple-touch-icon.png` | `180×180` iOS 主屏幕专用满出血 PNG 图标（v1.4 替换为品牌图标，**v1.5 进一步升级为无文字纯净版**，已剥离全部 EXIF/XMP 元数据）。 |
+| `assets/icon-192.png` / `assets/icon-512.png` | `192×192` 与 `512×512` PWA 标准满出血 PNG 图标（v1.4 移除旧 `assets/icon.svg`；**v1.5 同步替换为无文字纯净版**，覆盖桌面图标与应用内顶栏 Logo）。 |
+| `manifest.webmanifest` | PWA 清单（v1.4 已完成）：`name` 为 `"Tianny Coffee Lab"`，`short_name` 为 `"Tianny Lab"`，仅保留 192/512 PNG（`any` 与 `maskable`），无 `icon.svg` 引用。 |
+| `index.html` | 页面骨架与 PWA Meta（v1.4 + v1.5 已完成）：标题 `Tianny Coffee Lab`、主屏短名 `Tianny Lab`、顶栏单行图标+品牌名、生豆预设 `100g/227g/454g/500g/1kg`、删除「冷却除银皮后净重」、单包 `3×2` 预设含 `1kg`、移除 `#btn-estimate-bev`；**v1.5 升级 `apple-mobile-web-app-status-bar-style="black-translucent"` 并新增 `.status-bar-blur` 渐进模糊层**。 |
+| `css/styles.css` | 视觉设计系统（v1.4 + v1.5 已完成）：`.app-header` 为透明自然流无边框顶栏；新增单包 `.preset-pills-grid-3` `3×2` 网格并清理 `.field-hint-btn`；**v1.5 新增 `.status-bar-blur` 顶部安全区渐进式毛玻璃模糊过渡与深/浅双主题 `--status-blur-bg` 柔光变量**。 |
+| `js/formulas.js` | 纯函数计算层（v1.4 已完成）：意式浓缩 `tdsMin: 8.0, tdsMax: 12.0`；更新手冲缺液重提示文案（不再提及已移除的估算按钮）。 |
+| `js/app.js` | 界面交互控制器（v1.4 已完成）：彻底移除 `#btn-estimate-bev` DOM 引用与事件监听；意式浓缩提示文案为 `浓缩理想参考 8.0% – 12.0%`；JSON 备份导出前缀为 `Tianny_Coffee_Lab_备份_`。 |
+| `js/chart.js` | SVG 金杯控制图渲染层：读取 `getModeConfig("espresso")` 自动将意式浓缩绿色金杯甜区上下边精确对齐至纵轴 `8% – 12%` 主刻度线。 |
 | `js/storage.js` | 本地持久化与安全备份层：**严禁修改既有 `localStorage` 存储键名（`coffee_lab_roasts_v1` 等）**，确保用户本机历史档案 100% 无损兼容。 |
-| `sw.js` | 离线优先 Service Worker。**v1.4 变更**：移除预缓存列表中的 `./assets/icon.svg`，将 `CACHE_NAME` 从 `coffee-lab-pwa-v4` 升级至 **`coffee-lab-pwa-v5`**。 |
-| `README.md` / `项目进度.md` | 同步更新品牌名称、新图标引用与 v1.4 验证记录。 |
+| `sw.js` | 离线优先 Service Worker：已移除 `./assets/icon.svg`（精确预缓存 11 项静态文件），缓存版本已从 `v4` → `v5`（v1.4）→ **`coffee-lab-pwa-v6`（v1.5）**。 |
+| `README.md` / `项目进度.md` | 同步记录品牌名称、无文字新图标引用、v1.4/v1.5 里程碑与全量验证结果。 |
 
 ---
 
@@ -90,47 +90,56 @@
 2. **iPhone 14 Pro 交互与兼容性红线**：
    - 所有表单控件与自定义玻璃选择器触发器字号 **必须 `>= 16px`**（防 Safari 自动缩放）；数值框保持 `type="text" inputmode="decimal"`；数值展示保持 `tabular-nums`。
    - 保持 v1.3 的纯黑 OLED 底色、液态流动背景（`.liquid-bg`）、金杯状态流体联动、自定义液态玻璃下拉选择器与动态玻璃步进器体验零退化。
+   - 保持 v1.5 的 `apple-mobile-web-app-status-bar-style="black-translucent"` 全屏通铺与 `.status-bar-blur` 渐进式毛玻璃过渡（禁止回退为在浅色模式产生顶部实心黑条的 `default` 模式，亦禁止在 `.app-header::before` 上添加遮罩）。
 3. **安全、存储兼容与隐私红线**：
    - 保持严格 `Content-Security-Policy`（`script-src 'self'`）与 `escapeHTML()` 转义。
    - **严禁更改 `localStorage` 既有 Key 名称**，确保老版本升级无缝继承全部本地数据。
-   - **隐私零泄露**：提交代码或更新 `PLAN.md` / `项目进度.md` / `README.md` 时，严禁写入本机用户目录绝对路径（如 `/Users/...`）、真实邮箱或任何敏感信息。
+   - **隐私零泄露**：提交代码、图片资产或更新 `PLAN.md` / `项目进度.md` / `README.md` 时，严禁写入本机用户目录绝对路径、真实邮箱或任何敏感信息，PNG 图标须剥离全部 EXIF/XMP 元数据块。
 
 ---
 
-## 5. 量化验收标准（v1.3 基线 + v1.4 专项验收清单）
+## 5. 量化验收标准（v1.3 基线 + v1.4 & v1.5 已验收清单）
 
-### 5.1 v1.4 八项改动专项验收
-- [ ] **1. 新 App 图标满出血与一致性**：
-  - `assets/icon-512.png` (`512×512`)、`assets/icon-192.png` (`192×192`)、`assets/apple-touch-icon.png` (`180×180`) 均由用户提供的新品牌原图生成为合法 PNG，四角满出血深黑底无白边；
-  - 旧 `assets/icon.svg` 已彻底删除，全仓库（含 `index.html`、`manifest.webmanifest`、`sw.js`、`README.md`）无任何 `icon.svg` 残留引用，防止 Service Worker `cache.addAll` 404 失败。
-- [ ] **2. 取消软件刘海（无横条通透顶栏）**：
-  - `.app-header` 已移除 `position: sticky`、`background`、`backdrop-filter` 与 `border-bottom`，顶部不再有悬浮毛玻璃横条遮挡滚动内容，直接通透融于底层背景并正确保留灵动岛 `var(--safe-top)` 顶部安全间距。
-- [ ] **3. 顶栏品牌与桌面短名精准匹配**：
-  - 顶栏左侧显示新品牌图标（圆角清晰）+ 单行 **`Tianny Coffee Lab`**，下方旧小字副标题已删除；
+### 5.1 v1.4 八项改动专项验收（提交 `760745c` · 已验收）
+- [x] **1. 新 App 图标满出血与一致性**：
+  - `assets/icon-512.png` (`512×512`)、`assets/icon-192.png` (`192×192`)、`assets/apple-touch-icon.png` (`180×180`) 均生成为合法 PNG，四角满出血深黑底无白边且剥离全部 EXIF/XMP 元数据；
+  - 旧 `assets/icon.svg` 已彻底删除，全仓库运行时与 README 无任何 `icon.svg` 残留引用。
+- [x] **2. 取消软件刘海（无横条通透顶栏）**：
+  - `.app-header` 已移除 `position: sticky`、`background`、`backdrop-filter` 与 `border-bottom`，顶部不再有悬浮毛玻璃横条遮挡滚动内容，直接通透融于底层背景并保留灵动岛安全间距。
+- [x] **3. 顶栏品牌与桌面短名精准匹配**：
+  - 顶栏左侧显示品牌图标（圆角清晰）+ 单行 **`Tianny Coffee Lab`**，下方旧小字副标题已删除；
   - `apple-mobile-web-app-title` 与 `manifest.webmanifest` 的 `short_name` 均为 **`Tianny Lab`**，`name` 为 **`Tianny Coffee Lab`**。
-- [ ] **4. 生豆入锅重快捷预设**：
-  - `#green-weight-presets` 精确显示 5 个胶囊：**`100g`、`227g`、`454g`、`500g`、`1kg`**（对应 `data-val` 为 `100`、`227`、`454`、`500`、`1000`，「样豆」二字已移除），点击各胶囊可正确填入数值并联动高亮。
-- [ ] **5. 熟豆出锅重右侧小字精准清理**：
+- [x] **4. 生豆入锅重快捷预设**：
+  - `#green-weight-presets` 精确显示 5 个胶囊：**`100g`、`227g`、`454g`、`500g`、`1kg`**（对应 `data-val` 为 `100`、`227`、`454`、`500`、`1000`），点击可正确填入数值并联动高亮。
+- [x] **5. 熟豆出锅重右侧小字精准清理**：
   - 「熟豆出锅重」右侧的 `冷却除银皮后净重` 已删除；「生豆入锅重」右侧的 `常用锅量快捷选` **保持原样未删**。
-- [ ] **6. 单包熟豆克重加入 `1kg` 与 3×2 网格**：
-  - 单包熟豆克重下方精确显示 6 个胶囊：**`100g`、`200g`、`227g`、`250g`、`454g`、`1kg`**（对应 `data-val` 为 `100`、`200`、`227`、`250`、`454`、`1000`），采用 **3 列 × 2 行** 等宽网格排版，窄列下对齐美观不溢出。
-- [ ] **7. 冲煮页移除「按注水扣2倍吸水估算」无报错**：
-  - `index.html` 中 `#btn-estimate-bev` 已移除；`js/app.js` 中所有对该 ID 的引用与事件绑定已彻底清理，页面初始化与切换手冲/意式/浸泡模式时**零 JS 控制台报错**。
-- [ ] **8. 意式浓缩 `8% – 12%` 三处全联动**：
+- [x] **6. 单包熟豆克重加入 `1kg` 与 3×2 网格**：
+  - 单包熟豆克重下方精确显示 6 个胶囊：**`100g`、`200g`、`227g`、`250g`、`454g`、`1kg`**，采用 `.preset-pills-grid-3` **3 列 × 2 行** 等宽网格排版。
+- [x] **7. 冲煮页移除「按注水扣2倍吸水估算」无报错**：
+  - `index.html` 中 `#btn-estimate-bev` 已移除；`js/app.js` 中所有对该 ID 的引用与事件绑定及废弃 CSS 已彻底清理，页面初始化与切换三模式时**零 JS 控制台报错**。
+- [x] **8. 意式浓缩 `8% – 12%` 三处全联动**：
   - `getModeConfig("espresso")` 的 `tdsMin === 8.0`、`tdsMax === 12.0`；
-  - 切到意式浓缩时：`#tds-target-hint` 显示 `浓缩理想参考 8.0% – 12.0%`；当输入 `18g 粉 / 36g 液 / TDS 8.2%`（`EY = 16.4%` 为不足；输入 `18g 粉 / 45g 液 / TDS 8.2% → EY = 20.5%`）或 `18g 粉 / 32g 液 / TDS 11.8% → EY = 20.98%` 时，均正确判定为 **理想金杯甜区 (`badge-green`)**（旧版 `8.5–11.5` 下会误判为偏淡/偏浓）；
-  - 意式浓缩 SVG 金杯控制图的绿色理想金杯矩形上下边精确对齐 `8%` 与 `12%` 纵轴刻度线。
+  - `#tds-target-hint` 显示 `浓缩理想参考 8.0% – 12.0%`，`8.2%` / `11.8%` 均正确判定为理想金杯甜区（`badge-green`）；
+  - 意式浓缩 SVG 金杯控制图绿色理想金杯矩形上下边精确对齐 `8%`（`y=152.0`）与 `12%`（`y=60.0`）纵轴刻度线。
 
-### 5.2 回归基线验收
-- [ ] 全部既有数学公式向量、JSON 导入 XSS 防护、CSV 防公式注入、DOM ID 零断链检查、`sw.js` (`coffee-lab-pwa-v5`) 预缓存完整性与离线导航回退测试 100% 通过。
+### 5.2 v1.5 两项精调专项验收（提交 `a35dcd8` · 已验收）
+- [x] **1. 消除顶部实心黑条，升级全屏通铺渐进式毛玻璃状态栏**：
+  - `index.html` 已将 `apple-mobile-web-app-status-bar-style` 设为 `black-translucent`，配合 `viewport-fit=cover` 使深/浅页面及流动背景通铺至灵动岛后方；
+  - `.status-bar-blur` 固定于视口顶端（`z-index: 45; pointer-events: none;`），采用 `backdrop-filter: blur(18px) saturate(160%)` 与 `mask-image` 渐隐遮罩实现无边框渐进模糊；深色/浅色模式分别配以对应 `--status-blur-bg` 柔光渐隐，桌面 `393×852` 预览下自动隐藏，`.app-header` 顶部间距微调至 `+10px` 保障静止时图标清晰无虚边。
+- [x] **2. 全套品牌图标升级为无文字纯净版 PNG & SW `v6`**：
+  - 桌面图标（`apple-touch-icon.png` / `icon-192.png` / `icon-512.png`）与应用内顶栏图标全部替换为无文字纯净版满出血 PNG（剥离全部 EXIF/XMP 块，四角深色满出血）；
+  - `sw.js` `CACHE_NAME` 升级至 **`coffee-lab-pwa-v6`**，激活时自动清理 `v1–v5` 旧缓存，GitHub Pages 线上字节级核验通过。
+
+### 5.3 回归基线验收（已验收）
+- [x] 全部既有数学公式向量、JSON 导入 XSS 防护、CSV 防公式注入、DOM ID 零断链检查（96 ID / 87 引用）、`sw.js` (`coffee-lab-pwa-v6`) 11 项预缓存完整性与离线导航回退测试、全仓安全隐私扫描 100% 通过（WebKit `jsc -m` **118 / 118 全绿**）。
 
 ---
 
 ## 6. GitHub Pages 线上发布规范
 
 - 公开仓库：`https://github.com/jimmybrst/coffee-lab`（`main` 分支，仓库级匿名邮箱 `users.noreply.github.com`）。
-- 线上地址：`https://jimmybrst.github.io/coffee-lab/`。
-- **iOS 真机更新图标提示**：由于 iOS 主屏幕 WebClip 强缓存旧图标与短名称，线上部署后若需在 iPhone 14 Pro 桌面刷新为新图标与 `Tianny Lab` 名称，建议先在「历史档案」导出一次 JSON 备份，删除旧桌面图标后重新通过 Safari「添加到主屏幕」，再导入备份即可无损焕新。
+- 线上地址：`https://jimmybrst.github.io/coffee-lab/`（v1.5 防旧缓存直达：`https://jimmybrst.github.io/coffee-lab/?v=1.5`）。
+- **iOS 真机更新图标与状态栏提示**：由于 iOS 主屏幕 WebClip 会强缓存旧图标、短名称与 `apple-mobile-web-app-status-bar-style`（`default` vs `black-translucent`），线上部署后若需在 iPhone 14 Pro 桌面生效无文字新图标、`Tianny Lab` 名称与无实心黑条的全屏通铺状态栏，建议先在「历史档案」导出一次 JSON 备份，删除旧桌面图标后通过 Safari 打开 `https://jimmybrst.github.io/coffee-lab/?v=1.5` 重新「添加到主屏幕」，再按需导入备份即可无损焕新。
 
 ---
 
@@ -143,7 +152,7 @@
 
 ---
 
-## 8. v1.4 品牌图标、无刘海顶栏与烘焙/冲煮细节精调详细技术规格（供子代理直接实施）
+## 8. v1.4 品牌图标、无刘海顶栏与烘焙/冲煮细节精调技术规格（已落地 · 提交 `760745c`）
 
 ### 8.1 品牌图标替换与旧矢量图标清理
 1. **生成三尺寸标准 PNG**：
@@ -241,3 +250,28 @@
 2. **意式浓缩参考范围改为 `8% – 12%`**：
    - `js/formulas.js` `getModeConfig("espresso")`：将 `tdsMin: 8.5, tdsMax: 11.5` 修改为 **`tdsMin: 8.0, tdsMax: 12.0`**；
    - `js/app.js` `setBrewMode()` `espresso` 分支：将 `$("tds-target-hint").textContent` 修改为 **`"浓缩理想参考 8.0% – 12.0%"`**。
+
+---
+
+## 9. v1.5 全屏通铺渐进模糊状态栏与无文字纯净图标技术规格（已落地 · 提交 `a35dcd8`）
+
+### 9.1 全屏通铺状态栏与渐进式毛玻璃过渡（消除顶部实心黑条）
+1. **根因与目标**：
+   - 原 `apple-mobile-web-app-status-bar-style="default"` 在 iPhone 14 Pro `standalone` 主屏模式下会在屏幕最顶端强制绘制不透明实心黑色状态栏，在浅色主题下会形成生硬黑条截断页面；
+   - 目标对齐原生 iOS 视觉：页面与流动背景直接全屏通铺到灵动岛与时间/电量后方，内容向上滚动经过状态栏区域时通过无边框渐进式毛玻璃自然虚化融出。
+2. **`index.html` 变更**：
+   - `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`（配合 `viewport-fit=cover` 启用真全屏通铺）；
+   - 在 `.app-shell` 内 `.liquid-bg` 之后新增 `<div class="status-bar-blur" aria-hidden="true"></div>`。
+3. **`css/styles.css` 变更**：
+   - 新增双主题柔光变量：
+     - 深色 `:root`：`--status-blur-bg: linear-gradient(to bottom, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.22) 66%, transparent 100%);`
+     - 浅色 `[data-theme="light"]`：`--status-blur-bg: linear-gradient(to bottom, rgba(42, 31, 22, 0.34) 0%, rgba(42, 31, 22, 0.12) 64%, transparent 100%);`（兼顾无黑条自然过渡与 `black-translucent` 白色系统时间可读性）
+   - `.status-bar-blur` 固定于视口顶部（`position: fixed; top: 0; left: 0; right: 0; z-index: 45; pointer-events: none;`），配置 `backdrop-filter: blur(18px) saturate(160%)` 与 `mask-image: linear-gradient(to bottom, #000 0%, #000 56%, rgba(0, 0, 0, 0.42) 82%, transparent 100%)`；在 `standalone` 模式下高度为 `calc(max(var(--safe-top), 47px) + 14px)`，桌面预览 `@media (min-width: 500px)` 下自动隐藏；
+   - `.app-header` 顶部安全间距微调为 `calc(max(var(--safe-top), 12px) + 10px)`，保证页面未滚动时顶栏图标与标题 100% 锐利无虚边。
+
+### 9.2 无文字纯净版品牌图标与离线缓存升级
+1. **无文字版 PNG 替换**：
+   - 使用 macOS `sips` 基于用户提供的 `2000×2000` 无文字纯净版品牌原图重新生成 `assets/icon-512.png`（`512×512`）、`assets/icon-192.png`（`192×192`）与 `assets/apple-touch-icon.png`（`180×180`），同时覆盖 iPhone 桌面图标与 App 内部顶栏 Logo；
+   - 剥离全部 `eXIf` / `iTXt` / `tEXt` / `zTXt` 元数据块，四角校验为满出血深色无白边。
+2. **Service Worker 升级**：
+   - `sw.js` `CACHE_NAME` 升级至 **`coffee-lab-pwa-v6`**，激活时自动清理 `v1–v5` 旧缓存，11 项预缓存资源与磁盘 100% 匹配。
