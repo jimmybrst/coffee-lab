@@ -1,9 +1,9 @@
 # PLAN.md — Tianny Coffee Lab（iPhone 14 Pro 烘焙失重、纯豆成本与金杯萃取 PWA）定稿方案与审核规范
 
 > **文档用途（单一事实来源 · 供开发、子代理迭代与独立审核使用）**  
-> 本文档完整记录了与用户确认定稿的产品需求、数学公式、涉及文件职责、本机环境与安全技术红线、量化验收标准，以及已完整落地并上线的 **v1.3（纯黑 OLED 流体与液态玻璃）**、**v1.4（Tianny Coffee Lab 品牌与图标焕新、无边框自然流顶栏、规格与意式 `8%–12%` 精调）** 与 **v1.5（全屏通铺渐进模糊状态栏与无文字纯净图标）** 全部技术规格。  
-> **当前仓库基线**：**`v1.5`**（`v1.4` 提交 `760745c` → `v1.5` 提交 `a35dcd8`，已上线 `https://jimmybrst.github.io/coffee-lab/`，`sw.js` 为 `coffee-lab-pwa-v6`）。  
-> **当前状态**：v1.1–v1.5 全部需求与 118 项自动化回归及深度安全隐私审计已全绿通过，本文档作为后续 `v1.6+` 迭代的单一事实来源。
+> 本文档完整记录了与用户确认定稿的产品需求、数学公式、涉及文件职责、本机环境与安全技术红线、量化验收标准，以及已完整落地并上线的 **v1.3（纯黑 OLED 流体与液态玻璃）**、**v1.4（Tianny Coffee Lab 品牌焕新、无刘海顶栏、规格与意式 `8%–12%` 精调）**、**v1.5（全屏通铺渐进模糊状态栏与无文字纯净图标）** 与 **v1.6.0（「烘焙度建议」交互参考弹窗、大一号饱满豆子桌面图标与 Git/Pages 工程发布规范化）** 全部技术规格。  
+> **当前仓库基线**：**`v1.6.0`**（线上地址 `https://jimmybrst.github.io/coffee-lab/`，`sw.js` 为 `coffee-lab-pwa-v7`，已启用 `dev → main` 分支缓冲、`v1.1.0–v1.6.0` Git Tag 版本标签与 `.github/workflows/deploy-pages.yml` 文档免触发部署工作流）。  
+> **当前状态**：v1.1.0–v1.6.0 全部需求与自动化回归及深度安全隐私审计已全绿通过，本文档作为后续迭代的单一事实来源。
 
 ---
 
@@ -68,8 +68,9 @@
 
 | 文件路径 | 模块职责与 v1.4 / v1.5 现状说明 |
 | :--- | :--- |
-| `assets/apple-touch-icon.png` | `180×180` iOS 主屏幕专用满出血 PNG 图标（v1.4 替换为品牌图标，**v1.5 进一步升级为无文字纯净版**，已剥离全部 EXIF/XMP 元数据）。 |
-| `assets/icon-192.png` / `assets/icon-512.png` | `192×192` 与 `512×512` PWA 标准满出血 PNG 图标（v1.4 移除旧 `assets/icon.svg`；**v1.5 同步替换为无文字纯净版**，覆盖桌面图标与应用内顶栏 Logo）。 |
+| `assets/apple-touch-icon.png` | `180×180` iOS 主屏幕专用满出血 PNG 图标（v1.5 无文字纯净版，**v1.6.0 按 `1590×1590` 居中紧致重裁放大豆子主体至画布高度 `85.3%`**，已剥离全部 EXIF/XMP 元数据）。 |
+| `assets/icon-192.png` / `assets/icon-512.png` | `192×192` 与 `512×512` PWA 标准满出血 PNG 图标（**v1.6.0 同步重裁放大豆子主体**，覆盖桌面图标与应用内顶栏 Logo）。 |
+| `.github/workflows/deploy-pages.yml` | **v1.6.0 新增**：GitHub Pages 官方 Actions 部署工作流，配置 `paths-ignore: ['**.md']`（修改 Markdown 文档不触发冗余部署），并仅打包运行时静态资产。 |
 | `manifest.webmanifest` | PWA 清单（v1.4 已完成）：`name` 为 `"Tianny Coffee Lab"`，`short_name` 为 `"Tianny Lab"`，仅保留 192/512 PNG（`any` 与 `maskable`），无 `icon.svg` 引用。 |
 | `index.html` | 页面骨架与 PWA Meta（v1.4 + v1.5 已完成）：标题 `Tianny Coffee Lab`、主屏短名 `Tianny Lab`、顶栏单行图标+品牌名、生豆预设 `100g/227g/454g/500g/1kg`、删除「冷却除银皮后净重」、单包 `3×2` 预设含 `1kg`、移除 `#btn-estimate-bev`；**v1.5 升级 `apple-mobile-web-app-status-bar-style="black-translucent"` 并新增 `.status-bar-blur` 渐进模糊层**。 |
 | `css/styles.css` | 视觉设计系统（v1.4 + v1.5 已完成）：`.app-header` 为透明自然流无边框顶栏；新增单包 `.preset-pills-grid-3` `3×2` 网格并清理 `.field-hint-btn`；**v1.5 新增 `.status-bar-blur` 顶部安全区渐进式毛玻璃模糊过渡与深/浅双主题 `--status-blur-bg` 柔光变量**。 |
@@ -77,7 +78,7 @@
 | `js/app.js` | 界面交互控制器（v1.4 已完成）：彻底移除 `#btn-estimate-bev` DOM 引用与事件监听；意式浓缩提示文案为 `浓缩理想参考 8.0% – 12.0%`；JSON 备份导出前缀为 `Tianny_Coffee_Lab_备份_`。 |
 | `js/chart.js` | SVG 金杯控制图渲染层：读取 `getModeConfig("espresso")` 自动将意式浓缩绿色金杯甜区上下边精确对齐至纵轴 `8% – 12%` 主刻度线。 |
 | `js/storage.js` | 本地持久化与安全备份层：**严禁修改既有 `localStorage` 存储键名（`coffee_lab_roasts_v1` 等）**，确保用户本机历史档案 100% 无损兼容。 |
-| `sw.js` | 离线优先 Service Worker：已移除 `./assets/icon.svg`（精确预缓存 11 项静态文件），缓存版本已从 `v4` → `v5`（v1.4）→ **`coffee-lab-pwa-v6`（v1.5）**。 |
+| `sw.js` | 离线优先 Service Worker：已移除 `./assets/icon.svg`（精确预缓存 11 项静态文件），缓存版本已升级至 **`coffee-lab-pwa-v7`（v1.6.0）**。 |
 | `README.md` / `项目进度.md` | 同步记录品牌名称、无文字新图标引用、v1.4/v1.5 里程碑与全量验证结果。 |
 
 ---
@@ -130,16 +131,35 @@
   - 桌面图标（`apple-touch-icon.png` / `icon-192.png` / `icon-512.png`）与应用内顶栏图标全部替换为无文字纯净版满出血 PNG（剥离全部 EXIF/XMP 块，四角深色满出血）；
   - `sw.js` `CACHE_NAME` 升级至 **`coffee-lab-pwa-v6`**，激活时自动清理 `v1–v5` 旧缓存，GitHub Pages 线上字节级核验通过。
 
-### 5.3 回归基线验收（已验收）
-- [x] 全部既有数学公式向量、JSON 导入 XSS 防护、CSV 防公式注入、DOM ID 零断链检查（96 ID / 87 引用）、`sw.js` (`coffee-lab-pwa-v6`) 11 项预缓存完整性与离线导航回退测试、全仓安全隐私扫描 100% 通过（WebKit `jsc -m` **118 / 118 全绿**）。
+### 5.3 v1.6.0 专项验收（已验收）
+- [x] **1. 烘焙失重率右上角「烘焙度建议」液态玻璃按钮与参考弹窗**：
+  - 取消原 `#roast-level-badge` 自动动态跳出的“中浅~中烘…”文案，改为固定显示液态玻璃胶囊按钮 **`烘焙度建议`**（`#btn-roast-guide`）；
+  - 点击 `#btn-roast-guide` 滑出 `#modal-roast-guide` 五档失重率与烘焙度参考建议卡，并自动高亮当前有效失重率所处参考档位（支持遮罩点击、关闭按钮与 `Escape` 键关闭）；
+  - 保存烘焙记录时若用户未填写「烘焙度备注」，历史列表与导出 CSV 均不再擅自填入自动猜测的烘焙度文字，且日期旁无多余分隔符残留。
+- [x] **2. 桌面 App 豆子头像放大一号且符合 iOS 圆角安全区**：
+  - `assets/icon-512.png`、`assets/icon-192.png`、`assets/apple-touch-icon.png` 豆子主体高度占比由 `67.4%` 提升至 **`85.3%`**（宽度占比 `65.1%`），四周保留约 `7.4%` 安全呼吸黑边不触碰 iOS 圆角裁切，剥离全部 EXIF/XMP 块，四角深色满出血；`sw.js` 升级至 **`coffee-lab-pwa-v7`**。
+
+### 5.4 回归基线验收（已验收）
+- [x] 全部既有数学公式向量、JSON 导入 XSS 防护、CSV 防公式注入、DOM ID 零断链检查、`sw.js` (`coffee-lab-pwa-v7`) 11 项预缓存完整性与离线导航回退测试、全仓安全隐私扫描 100% 通过。
 
 ---
 
-## 6. GitHub Pages 线上发布规范
+## 6. 分支、版本标签与 GitHub Pages 线上发布规范（v1.6.0 起强制执行）
 
-- 公开仓库：`https://github.com/jimmybrst/coffee-lab`（`main` 分支，仓库级匿名邮箱 `users.noreply.github.com`）。
-- 线上地址：`https://jimmybrst.github.io/coffee-lab/`（v1.5 防旧缓存直达：`https://jimmybrst.github.io/coffee-lab/?v=1.5`）。
-- **iOS 真机更新图标与状态栏提示**：由于 iOS 主屏幕 WebClip 会强缓存旧图标、短名称与 `apple-mobile-web-app-status-bar-style`（`default` vs `black-translucent`），线上部署后若需在 iPhone 14 Pro 桌面生效无文字新图标、`Tianny Lab` 名称与无实心黑条的全屏通铺状态栏，建议先在「历史档案」导出一次 JSON 备份，删除旧桌面图标后通过 Safari 打开 `https://jimmybrst.github.io/coffee-lab/?v=1.5` 重新「添加到主屏幕」，再按需导入备份即可无损焕新。
+所有后续开发与子代理操作必须遵守以下轻量工程发布规范：
+
+1. **双分支缓冲机制（`dev` 开发 → `main` 稳定上线）**：
+   - 日常功能开发、样式调整与自动化回归测试一律在 **`dev` 分支**（或独立 Worktree 分支）完成；
+   - **`main` 分支**仅承载经自动化验证通过、用户确认可上线的稳定版本，杜绝未验证代码直推 `main` 覆盖真机线上环境。
+2. **统一提交信息规范（Conventional Commits）**：
+   - 格式严格为 `<type>(<scope>): <summary>`，括号内仅写**模块名**（如 `feat(ui): ...`、`fix(calc): ...`、`docs(plan): ...`、`ci(pages): ...`），**严禁将版本号（如 `v1.6`）塞入 `<scope>` 括号内**。
+3. **Git Tag 语义化版本管理（`vX.Y.Z`）**：
+   - 每次正式合入 `main` 发版时，必须在对应发布提交上打标准附注标签（如 `git tag -a v1.6.0 -m "Release v1.6.0"`）并推送标签（历史版本已完整补标 `v1.1.0` ～ `v1.5.0`），便于按版本比对差异或 10 秒精准回滚。
+4. **文档免触发部署与纯净产物打包（`.github/workflows/deploy-pages.yml`）**：
+   - 公开仓库：`https://github.com/jimmybrst/coffee-lab`（仓库级匿名邮箱 `users.noreply.github.com`）；线上地址：`https://jimmybrst.github.io/coffee-lab/`。
+   - GitHub Pages 通过 `.github/workflows/deploy-pages.yml` 部署：已配置 `paths-ignore: ['**.md']`（仅修改 `PLAN.md`、`项目进度.md`、`README.md` 不会触发无意义的网站重构建），且仅将运行时静态文件（`index.html`、`manifest.webmanifest`、`sw.js`、`css/`、`js/`、`assets/`）打包上传至线上环境。
+5. **iOS 真机更新图标提示**：
+   - iOS 主屏幕 WebClip 会强缓存旧图标与短名称；线上更新图标后若需在 iPhone 14 Pro 桌面刷新为大号豆子图标，建议先在「历史档案」导出一次 JSON 备份，删除旧桌面图标后通过 Safari 打开 `https://jimmybrst.github.io/coffee-lab/?v=1.6` 重新「添加到主屏幕」，再导入备份即可无损焕新。
 
 ---
 
