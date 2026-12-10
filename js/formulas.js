@@ -1,5 +1,5 @@
 /**
- * 咖啡实验室 · 核心计算公式模块
+ * Tianny Coffee Lab · 核心计算公式模块
  * 涵盖：
  * 1. 烘焙失重率、出品率、脱水克重、烘焙度区间评估
  * 2. 联动熟豆纯豆成本（元/kg、元/500g、元/g、元/包、元/杯、批次出包/出杯数）
@@ -219,8 +219,8 @@ export function getModeConfig(mode) {
       name: "意式浓缩",
       eyMin: 18.0,
       eyMax: 22.0,
-      tdsMin: 8.5,
-      tdsMax: 11.5,
+      tdsMin: 8.0,
+      tdsMax: 12.0,
       chartEyRange: [14, 26],
       chartTdsRange: [6.0, 14.0],
       ratioLines: [1.5, 2.0, 2.5, 3.0],
@@ -358,7 +358,7 @@ export function calculateExtraction({
         diagnosisLabel: "待输入液重",
         badgeClass: "badge-neutral",
         advice: mode === "filter"
-          ? "如果未称下壶咖啡液重，可点击「按注水扣2倍吸水估算」快捷填入。"
+          ? "请输入实得下壶咖啡液重（Beverage，单位 g）。"
           : "请输入浓缩咖啡出液重（Yield，单位 g）。",
       };
     }

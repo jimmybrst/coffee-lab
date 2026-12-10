@@ -1,6 +1,6 @@
 {
-  "name": "咖啡实验室 · 烘焙成本与金杯萃取",
-  "short_name": "咖啡实验室",
+  "name": "Tianny Coffee Lab",
+  "short_name": "Tianny Lab",
   "description": "专为 iPhone 14 Pro 打造的咖啡烘焙失重率、熟豆纯豆成本与冲煮金杯萃取率计算档案工具",
   "start_url": "./index.html",
   "scope": "./",
@@ -33,11 +33,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "assets/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
     }
   ]
 }

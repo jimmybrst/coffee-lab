@@ -1,12 +1,11 @@
 /**
- * 咖啡实验室 · 主界面交互控制器 (适配 iPhone 14 Pro PWA)
+ * Tianny Coffee Lab · 主界面交互控制器 (适配 iPhone 14 Pro PWA)
  */
 
 import {
   parsePositiveNumber,
   calculateRoastMetrics,
   calculatePureBeanCost,
-  estimateBeverageFromWater,
   getModeConfig,
   calculateExtraction,
 } from "./formulas.js";
@@ -361,13 +360,11 @@ function setBrewMode(mode, savePrevious = true) {
   // 根据模式切换显示的输入项与步进精度
   const waterField = $("field-brew-water");
   const bevField = $("field-brew-bev");
-  const estBtn = $("btn-estimate-bev");
   const gagneWrap = $("immersion-gagne-wrap");
 
   if (safeMode === "filter") {
     waterField.style.display = "flex";
     bevField.style.display = "flex";
-    estBtn.style.display = "inline-block";
     gagneWrap.style.display = "none";
     $("label-brew-water").textContent = "总注水量 (Water)";
     $("label-brew-bev").textContent = "咖啡液重 (Beverage)";
@@ -376,11 +373,10 @@ function setBrewMode(mode, savePrevious = true) {
   } else if (safeMode === "espresso") {
     waterField.style.display = "none";
     bevField.style.display = "flex";
-    estBtn.style.display = "none";
     gagneWrap.style.display = "none";
     $("label-brew-bev").textContent = "浓缩出液重 (Yield)";
     $("dose-mode-hint").textContent = "双份粉碗常用 18g – 20g";
-    $("tds-target-hint").textContent = "浓缩理想参考 8.5% – 11.5%";
+    $("tds-target-hint").textContent = "浓缩理想参考 8.0% – 12.0%";
   } else if (safeMode === "immersion") {
     waterField.style.display = "flex";
     bevField.style.display = "none";
@@ -951,20 +947,6 @@ function bindEvents() {
 
   $("toggle-gagne-exact").addEventListener("change", updateBrewCalculations);
 
-  $("btn-estimate-bev").addEventListener("click", () => {
-    const water = parsePositiveNumber($("input-brew-water").value, 0);
-    const dose = parsePositiveNumber($("input-brew-dose").value, 0);
-    if (water <= 0 || dose <= 0) {
-      showToast("请先输入粉重与总注水量");
-      return;
-    }
-    const est = estimateBeverageFromWater(water, dose, 2.0);
-    $("input-brew-bev").value = est.toFixed(1);
-    triggerGlassPulse($("input-brew-bev").closest?.(".input-box"));
-    updateBrewCalculations();
-    showToast(`已按 2.0 倍粉层吸水估算液重：${est.toFixed(1)}g`);
-  });
-
   $("glass-select-trigger")?.addEventListener("click", () => {
     toggleGlassSelect();
   });
@@ -1105,7 +1087,7 @@ function bindEvents() {
   });
 
   $("btn-export-json").addEventListener("click", () => {
-    triggerDownload(`咖啡实验室备份_${getTodayISO()}.json`, buildBackupJSON(), "application/json;charset=utf-8");
+    triggerDownload(`Tianny_Coffee_Lab_备份_${getTodayISO()}.json`, buildBackupJSON(), "application/json;charset=utf-8");
     showToast("已导出完整 JSON 备份文件");
   });
 
