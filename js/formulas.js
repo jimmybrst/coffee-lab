@@ -41,6 +41,7 @@ export function calculateRoastMetrics(greenWeight, roastedWeight) {
       costMarkupPct: 0,
       spectrumPosPct: 0,
       levelLabel: "待输入生豆重",
+      tierKey: "",
       badgeClass: "badge-neutral",
     };
   }
@@ -55,6 +56,7 @@ export function calculateRoastMetrics(greenWeight, roastedWeight) {
       costMarkupPct: 0,
       spectrumPosPct: 0,
       levelLabel: "称重异常 (熟>生)",
+      tierKey: "",
       badgeClass: "badge-roast",
     };
   }
@@ -69,6 +71,7 @@ export function calculateRoastMetrics(greenWeight, roastedWeight) {
       costMarkupPct: 0,
       spectrumPosPct: 0,
       levelLabel: "待输入熟豆重",
+      tierKey: "",
       badgeClass: "badge-neutral",
     };
   }
@@ -84,22 +87,28 @@ export function calculateRoastMetrics(greenWeight, roastedWeight) {
   const spectrumPosPct = Math.min(100, Math.max(0, ((lossPct - 10) / 12) * 100));
 
   let levelLabel = "中浅~中烘 · 均衡";
+  let tierKey = "medium";
   let badgeClass = "badge-gold";
 
   if (lossPct < 11.2) {
     levelLabel = "极浅烘 / 脱水偏少";
+    tierKey = "very_light";
     badgeClass = "badge-blue";
   } else if (lossPct < 13.8) {
     levelLabel = "浅烘 · 花果酸质";
+    tierKey = "light";
     badgeClass = "badge-green";
   } else if (lossPct < 16.0) {
     levelLabel = "中浅~中烘 · 甜感均衡";
+    tierKey = "medium";
     badgeClass = "badge-gold";
   } else if (lossPct < 18.2) {
     levelLabel = "中深烘 · 醇厚焦糖";
+    tierKey = "med_dark";
     badgeClass = "badge-roast";
   } else {
     levelLabel = "深烘 · 浓郁低酸";
+    tierKey = "dark";
     badgeClass = "badge-roast";
   }
 
@@ -115,6 +124,7 @@ export function calculateRoastMetrics(greenWeight, roastedWeight) {
     costMarkupPct,
     spectrumPosPct,
     levelLabel,
+    tierKey,
     badgeClass,
   };
 }

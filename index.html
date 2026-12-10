@@ -62,7 +62,7 @@
                 <span class="hero-unit">%</span>
               </div>
             </div>
-            <span class="badge badge-gold" id="roast-level-badge">中浅~中烘 · 均衡</span>
+            <button type="button" class="badge badge-glass-btn" id="btn-roast-guide" aria-haspopup="dialog" aria-controls="modal-roast-guide">烘焙度建议</button>
           </div>
 
           <div class="spectrum-bar-wrap">
@@ -548,6 +548,62 @@
         <span>历史档案</span>
       </button>
     </nav>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL 0: Roast Degree & Weight Loss Reference Guide            -->
+  <!-- ============================================================== -->
+  <div class="modal-backdrop" id="modal-roast-guide" role="dialog" aria-modal="true" aria-labelledby="title-roast-guide">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title" id="title-roast-guide">🔥 烘焙度与失重率参考建议</h3>
+        <button type="button" class="text-btn" data-close-modal="modal-roast-guide">关闭</button>
+      </div>
+      <div class="roast-guide-summary tabular" id="roast-guide-live-summary">
+        当前失重率 15.00% · 已高亮对应常规参考区间
+      </div>
+      <div class="roast-guide-list">
+        <div class="roast-guide-tier" data-roast-tier="very_light">
+          <div class="roast-guide-tier-head">
+            <span class="roast-guide-tier-name">极浅烘 / 脱水偏少</span>
+            <span class="badge badge-blue tabular">&lt; 11.2%</span>
+          </div>
+          <div class="roast-guide-tier-desc">常见于高密度新产季豆极浅测试，需留意发展不足导致的青草味或夹生涩感。</div>
+        </div>
+        <div class="roast-guide-tier active-tier" data-roast-tier="light">
+          <div class="roast-guide-tier-head">
+            <span class="roast-guide-tier-name">浅烘 (Light)</span>
+            <span class="badge badge-green tabular">11.2% – 13.8%</span>
+          </div>
+          <div class="roast-guide-tier-desc">适合高海拔水洗/厌氧花果调（如埃塞、瑰夏），一爆密集至尾声下豆，突出花香与明亮果酸。</div>
+        </div>
+        <div class="roast-guide-tier" data-roast-tier="medium">
+          <div class="roast-guide-tier-head">
+            <span class="roast-guide-tier-name">中浅 ~ 中烘 (Medium)</span>
+            <span class="badge badge-gold tabular">13.8% – 16.0%</span>
+          </div>
+          <div class="roast-guide-tier-desc">手冲与 SOE 甜感平衡区间，焦糖化充分，酸甜圆润、醇厚度适中。</div>
+        </div>
+        <div class="roast-guide-tier" data-roast-tier="med_dark">
+          <div class="roast-guide-tier-head">
+            <span class="roast-guide-tier-name">中深烘 (Med-Dark)</span>
+            <span class="badge badge-roast tabular">16.0% – 18.2%</span>
+          </div>
+          <div class="roast-guide-tier-desc">一爆结束至二爆初，适合传统意式拼配与奶咖基底，坚果、黑巧与焦糖风味主导。</div>
+        </div>
+        <div class="roast-guide-tier" data-roast-tier="dark">
+          <div class="roast-guide-tier-head">
+            <span class="roast-guide-tier-name">深烘 (Dark)</span>
+            <span class="badge badge-roast tabular">≥ 18.2%</span>
+          </div>
+          <div class="roast-guide-tier-desc">进入二爆发展、豆表微出油，低酸苦甜浓郁（注意高失重下的成本折损与养豆排气速度）。</div>
+        </div>
+      </div>
+      <div class="roast-guide-footnote">
+        注：相同色值（Agtron）下，生豆初始含水率偏高、低海拔低密度或日晒/蜜处理银皮较多时，失重率通常偏高约 0.8%–1.5%，建议结合一爆发展率与色值综合判断。
+      </div>
+    </div>
   </div>
 
   <!-- ============================================================== -->

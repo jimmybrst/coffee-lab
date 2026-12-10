@@ -192,6 +192,19 @@ function setPriceMode(mode, convertValue = true) {
   updateRoastAndCost();
 }
 
+function syncRoastGuideState(roast) {
+  const summaryEl = $("roast-guide-live-summary");
+  if (summaryEl) {
+    summaryEl.textContent = roast.valid
+      ? `当前失重率 ${roast.lossPct.toFixed(2)}% · 已高亮对应常规参考区间`
+      : "输入有效的生豆与熟豆重量后，将自动高亮对应参考区间";
+  }
+  document.querySelectorAll(".roast-guide-tier[data-roast-tier]").forEach((el) => {
+    const isMatch = Boolean(roast.valid && roast.tierKey && el.dataset.roastTier === roast.tierKey);
+    el.classList.toggle("active-tier", isMatch);
+  });
+}
+
 function updateRoastAndCost() {
   const greenWeight = parsePositiveNumber($("input-green-weight").value, 0);
   const roastedWeight = parsePositiveNumber($("input-roasted-weight").value, 0);
@@ -209,11 +222,9 @@ function updateRoastAndCost() {
     cupDose,
   });
 
-  // 更新顶部失重率看板
+  // 更新顶部失重率看板与烘焙度建议弹窗高亮状态
   $("roast-loss-pct").textContent = roast.valid ? roast.lossPct.toFixed(2) : "--";
-  const badge = $("roast-level-badge");
-  badge.textContent = roast.levelLabel;
-  badge.className = `badge ${roast.badgeClass}`;
+  syncRoastGuideState(roast);
 
   $("roast-spectrum-thumb").style.left = `${roast.spectrumPosPct.toFixed(1)}%`;
   $("roast-yield-pct").textContent = roast.valid ? `${roast.yieldPct.toFixed(2)}%` : "--";
@@ -288,7 +299,7 @@ function handleSaveRoast() {
     beanName,
     date,
     roastLevelTag,
-    levelLabel: roast.levelLabel,
+    levelLabel: "",
     greenWeight: roast.greenWeight,
     roastedWeight: roast.roastedWeight,
     lossPct: roast.lossPct,
@@ -664,12 +675,13 @@ function renderHistoryList() {
     container.innerHTML = roasts
       .map((r) => {
         const isChecked = state.compareSelectedIds.has(r.id);
+        const metaLine = [r.date, r.roastLevelTag].filter(Boolean).map(escapeHTML).join(" · ");
         return `
           <article class="history-item ${isChecked ? "selected-compare" : ""}">
             <div class="history-item-top">
               <div>
                 <div class="history-bean">${escapeHTML(r.beanName)}</div>
-                <div class="history-date">${escapeHTML(r.date || "")} · ${escapeHTML(r.roastLevelTag || r.levelLabel || "")}</div>
+                <div class="history-date">${metaLine}</div>
               </div>
               <span class="badge badge-gold tabular">失重 ${fmtNum(r.lossPct, 2)}%</span>
             </div>
@@ -852,6 +864,11 @@ function bindEvents() {
   $("btn-install-guide").addEventListener("click", () => {
     $("modal-install").classList.add("open");
   });
+  $("btn-roast-guide").addEventListener("click", (ev) => {
+    triggerGlassPulse(ev.currentTarget);
+    updateRoastAndCost();
+    $("modal-roast-guide").classList.add("open");
+  });
 
   // 关闭弹窗
   document.querySelectorAll("[data-close-modal]").forEach((btn) => {
@@ -921,7 +938,9 @@ function bindEvents() {
       if (glassWrap && glassWrap.classList.contains("open")) {
         closeGlassSelect();
         $("glass-select-trigger")?.focus?.();
+        return;
       }
+      document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
     }
   });
 
