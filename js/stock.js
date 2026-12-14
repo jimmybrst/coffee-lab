@@ -1,3 +1,4 @@
+import {closeGlassSelect, mountPicker, setPickerOptions, syncPicker} from "./glass.js";
 import {phonePreview, phoneStock} from "./phone-ledger.js";
 import {getTodayISO as localDay} from "./storage.js";
 const pendingKey = phonePreview ? "tianny_dev_pending" : "stock-pending";
@@ -52,7 +53,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
   const message = value => { $("stock-message").textContent = value; };
   const lotOf = id => data.lots.find(l => l.id === Number(id));
   const options = (obj, active) => Object.entries(obj).map(([key,label]) =>
-    `<button type="button" data-key="${key}" aria-pressed="${active===key}">${label}</button>`).join("");
+    `<button type="button" class="seg-btn ${key===active?"active":""}" role="tab" aria-selected="${active===key}" data-key="${key}" aria-pressed="${active===key}">${label}</button>`).join("");
   function status() {
     state.dataset.online = online;
     state.textContent = online ? "本机测试库 · 已同步 "+cachedTime :
@@ -132,55 +133,107 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
       if (id === generation) { online = false; status(); }
     }
   }
+  let sequence = 0;
   function updateSources() {
     const stage = mode==="roast"?"green":"roasted";
     const any = $("stock-reason")?.value==="loss";
     const lots = data.lots.filter(l=>l.mg && (any || l.stage===stage));
-    for (const select of form.querySelectorAll(".source")) {
-      const old = select.value;
-      select.innerHTML = `<option value="">${lots.length?"选择来源批次":"暂无可用库存"}</option>`+
-        lots.map(l=>`<option value="${l.id}">#${l.id} ${esc(l.name)} · ${grams(l.mg)}</option>`).join("");
-      select.value = lots.some(l=>String(l.id)===old)?old:"";
-    }
+    const items = lots.map(l=>({
+      value:String(l.id), title:`#${l.id} ${l.name}`,
+      label:`#${l.id} ${l.name} · ${grams(l.mg)}`,
+      subtitle:`${l.stage==="green"?"生豆":"熟豆"} · ${l.day} · 剩余 ${grams(l.mg)}`
+    }));
+    items.unshift({
+      value:"", title:lots.length?"选择来源批次":"暂无可用库存",
+      subtitle:lots.length?"清空当前选择":(stage==="green"?"先采购生豆":"先完成烘焙入库"),
+      disabled:!lots.length
+    });
+    for (const select of form.querySelectorAll(".source")) setPickerOptions(select,items);
     preview();
   }
-  const field = (id,label,hint="",value="",type="decimal") =>
-    `<label>${label}<input id="stock-${id}" type="${type==="date"?"date":"text"}" inputmode="${type==="decimal"?"decimal":"text"}" maxlength="${id==="note"?400:80}" placeholder="${hint}" value="${esc(value)}" ${id==="note"?"":"required"}></label>`;
-  function addLine(id="", grams="") {
+  function picker(id,label,cls) {
+    return `<div class="field">
+      <label class="field-label" id="${id}-label" for="${id}-trigger">${label}</label>
+      <select id="${id}" class="sr-only-select ${cls}" tabindex="-1" aria-hidden="true"></select>
+    </div>`;
+  }
+  function field(id,label,hint="",value="",type="text") {
+    return `<div class="field"><label class="field-label" for="stock-${id}">${label}</label>
+      <div class="input-box"><input class="text-input" id="stock-${id}" type="${type}" maxlength="${id==="note"?400:80}"
+        placeholder="${hint}" value="${esc(value)}" ${id==="note"?"":"required"}></div></div>`;
+  }
+  function numberField(key,label,unit,step,hint,value="",presets=[]) {
+    const id = "stock-"+key;
+    const pills = presets.map(n=>`<button type="button" class="pill-btn" data-preset-target="${id}" data-val="${n}">${n===1000?"1kg":n+"g"}</button>`).join("");
+    return `<div class="field"><label class="field-label" for="${id}">${label}</label>
+      <div class="input-box"><input class="tabular ${key.startsWith("line-")?"amount":""}" type="text" inputmode="decimal"
+        id="${id}" placeholder="${hint}" value="${esc(value)}" autocomplete="off" required>
+        <span class="input-unit">${unit}</span>
+        <div class="stepper-group">
+          <button type="button" class="step-btn" data-step-target="${id}" data-step="-${step}" aria-label="${label}减少 ${step} ${unit}">−</button>
+          <button type="button" class="step-btn" data-step-target="${id}" data-step="${step}" aria-label="${label}增加 ${step} ${unit}">+</button>
+        </div>
+      </div>
+      ${pills?`<div class="preset-pills ${presets.length===6?"preset-pills-grid-3":""}">${pills}</div>`:""}
+    </div>`;
+  }
+  function addLine(id="", amount="") {
     const row = document.createElement("div");
+    const key = ++sequence;
+    const label = {roast:"投豆重量",sale:"售出重量",blend:"拼配重量",use:"使用重量"}[mode];
+    const presets = mode==="roast" ? [100,227,454,500,1000] : mode==="sale" ? [100,200,227,250,454,1000] : [];
     row.className = "stock-line";
-    row.innerHTML = `<label>来源批次<select class="source" required></select></label><label>重量 g<input class="amount" type="text" inputmode="decimal" required placeholder="克"></label>`+
-      ($("stock-lines").children.length ? '<button type="button" class="text-btn" aria-label="移除此行">×</button>' : "");
-    row.querySelector("button")?.addEventListener("click",()=>{row.remove();preview();});
+    row.innerHTML = picker("source-"+key, "来源批次", "source")+
+      numberField("line-"+key,label,"g",mode==="use"?0.5:mode==="roast"?10:1,"0",amount,presets)+
+      ($("stock-lines").children.length ? '<button type="button" class="text-btn remove-source" aria-label="移除此行">移除</button>' : "");
+    row.querySelector(".remove-source")?.addEventListener("click",()=>{closeGlassSelect();row.remove();preview();});
     $("stock-lines").append(row);
+    const select = row.querySelector("select");
+    mountPicker(select);
     updateSources();
-    row.querySelector("select").value = String(id);
-    row.querySelector("input").value = grams;
+    select.value = String(id);
+    if (select.selectedIndex<0) select.value="";
+    syncPicker(select);
+    return row;
   }
   function edit(next, preset={}) {
     if (saving || importing) return;
+    closeGlassSelect();
     mode = next;
     profile = null;
     message("");
     $("stock-actions").innerHTML = options(actions,mode);
     const roast = mode==="roast", buy = mode==="buy";
     form.innerHTML =
-      (mode==="use"?'<label>用途<select id="stock-reason"><option value="brew">日常冲煮</option><option value="sample">杯测</option><option value="gift">赠送</option><option value="loss">损耗</option></select></label>':"")+
+      (mode==="use"?picker("stock-reason","用途","reason"):"")+
       (roast && !phonePreview?'<label class="drop">选择或拖入 Artisan .alog<input type="file" accept=".alog,.json" id="stock-file"></label><div id="stock-chart"></div>':"")+
       (buy||roast||mode==="blend"?field("name",buy?"生豆名称":"熟豆批次名称","填写豆名或拼配名称",preset.name || "","text"):"")+
-      (buy?`<div class="stock-pair">${field("grams","入库重量 g","1000")}${field("price","单价 ¥/kg","120")}</div>`:'<div id="stock-lines"></div>')+
+      (buy ? numberField("grams","入库重量","g",10,"1000","",[100,227,454,500,1000])+
+        numberField("price","采购单价","¥/kg",5,"120") : '<div id="stock-lines"></div>')+
       (["roast","blend","sale"].includes(mode)?`<button class="btn-secondary" type="button" id="stock-add">＋ 添加${roast?"生拼来源":"批次"}</button>`:"")+
-      (roast?field("output","实称出锅重 g","850",preset.output):"")+
-      (mode==="sale"?field("amount","整单实收 ¥","按称重后的总价填写"):"")+
-      field("day","业务日期","",preset.day||getTodayISO(),"date")+
-      field("note","备注（可选）",buy?"供应商、产区、处理法":"批次说明",preset.note,"text")+
+      (roast?numberField("output","实称出锅重","g",1,"850",preset.output):"")+
+      (mode==="sale"?numberField("amount","整单实收","¥",1,"0.00"):"")+
+      '<div class="stock-pair">'+field("day","业务日期","",preset.day||getTodayISO(),"date")+
+      field("note","备注（可选）",buy?"供应商或产区":"批次说明",preset.note,"text")+"</div>"+
       '<div id="stock-preview" class="tabular"></div><button class="btn-primary" id="stock-submit">'+
       ({buy:"确认采购入库",roast:"扣生豆并入熟豆",blend:"确认熟拼入库",sale:"确认销售出库",use:"确认扣减库存"})[mode]+"</button>";
     $("stock-day").max = getTodayISO();
+    if (mode==="use") {
+      const reason = $("stock-reason");
+      mountPicker(reason);
+      setPickerOptions(reason,["brew","sample","gift","loss"].map(value=>({
+        value, title:value==="brew"?"日常冲煮":names[value]
+      })));
+      reason.addEventListener("change",updateSources);
+    }
     if (!buy) addLine(preset.id,preset.grams);
+    if (roast && preset.id) $("stock-name").dataset.suggested = preset.name || "";
     if (mode==="blend") addLine();
-    $("stock-add")?.addEventListener("click",()=>addLine());
-    $("stock-reason")?.addEventListener("change",updateSources);
+    $("stock-add")?.addEventListener("click",()=>{
+      const row = addLine();
+      row.querySelector(".glass-select-trigger").focus({preventScroll:true});
+      row.scrollIntoView({block:"center"});
+    });
     if (roast && !phonePreview) {
       const file = $("stock-file");
       file.onchange = () => importFile(file.files[0]);
@@ -196,6 +249,11 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     }));
   }
   function preview() {
+    for (const pill of form.querySelectorAll("[data-preset-target]")) {
+      const matched = Number($(pill.dataset.presetTarget).value)===Number(pill.dataset.val);
+      pill.classList.toggle("active",matched);
+      pill.setAttribute("aria-pressed",String(matched));
+    }
     const items = lines();
     let cost = 0, total = 0, hint = "";
     for (const item of items) {
@@ -209,8 +267,8 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
       cost = Math.round(Number($("stock-grams").value)*Number($("stock-price").value)/10);
     }
     const output = Number($("stock-output")?.value)*1000;
-    if (mode==="roast" && total && output) hint = output>total?"出锅重超过投豆量":"失重 "+(100-100*output/total).toFixed(2)+"%";
-    if (mode==="sale" && $("stock-amount").value) hint = "纯豆毛利 "+money(Number($("stock-amount").value)*100-cost);
+    if (mode==="roast" && !hint && total && output) hint = output>total?"出锅重超过投豆量":"失重 "+(100-100*output/total).toFixed(2)+"%";
+    if (mode==="sale" && !hint && $("stock-amount").value) hint = "纯豆毛利 "+money(Number($("stock-amount").value)*100-cost);
     $("stock-preview").textContent = Number.isFinite(cost)?[total?grams(total):"","纯豆成本 "+money(cost),hint].filter(Boolean).join(" · "):"请检查数字格式";
   }
   async function importFile(file) {
@@ -259,13 +317,26 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
   }
   form.oninput = preview;
   form.onchange = e=>{
-    if (mode==="roast" && e.target.matches(".source") && !$("stock-name").value)
-      $("stock-name").value = lotOf(e.target.value)?.name || "";
+    if (mode==="roast" && e.target === form.querySelector(".source")) {
+      const name = $("stock-name");
+      if (!name.value || name.value === name.dataset.suggested) {
+        name.value = lotOf(e.target.value)?.name || "";
+        name.dataset.suggested = name.value;
+      }
+    }
     preview();
   };
   form.onsubmit = e=>{
     e.preventDefault();
     if (pending || !online || saving || importing) return;
+    const missing = [...form.querySelectorAll(".source")].find(select=>!select.value);
+    if (missing) {
+      const button = missing.nextElementSibling.querySelector(".glass-select-trigger");
+      button.focus();
+      message("请先选择来源批次");
+      showToast("请先选择来源批次");
+      return;
+    }
     if (mode==="roast" && profile?.input) {
       const total = lines().reduce((n,l)=>n+Math.round(Number(l.grams)*1000),0);
       if (total !== Math.round(profile.input*1000) && !confirm("文件投豆量与表单不同。确认按表单扣减库存？")) return;
@@ -294,7 +365,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
       } catch { showToast("查看曲线需要连接测试库"); }
     }
   };
-  $("stock-actions").onclick = e=>{ if (e.target.dataset.key) edit(e.target.dataset.key); };
+  $("stock-actions").onclick = e=>{ if (e.target.dataset.key && e.target.dataset.key!==mode) edit(e.target.dataset.key); };
   $("stock-tabs").onclick = e=>{ if (e.target.dataset.key) { tab=e.target.dataset.key; render(); } };
   $("stock-refresh").onclick = refresh;
   $("stock-export").onclick = ()=>{

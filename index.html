@@ -527,20 +527,20 @@
         </div>
       </section>
       <section id="panel-stock" class="tab-panel" aria-label="库存和销售">
-        <div class="card stock-overview">
+        <div class="card card-hero stock-overview">
           <div class="stock-header"><h2 class="card-title">库存与销售</h2><button class="text-btn" id="stock-refresh">刷新</button></div>
           <div id="stock-state" role="status">正在连接本机测试库…</div>
           <div id="stock-totals" class="tabular"></div>
         </div>
         <div class="stock-layout">
           <div class="card">
-            <div id="stock-actions"></div>
-            <form id="stock-form"></form>
+            <div id="stock-actions" class="segmented" role="tablist" aria-label="库存操作"></div>
+            <form id="stock-form" class="tabular"></form>
             <div id="stock-message" role="alert"></div>
           </div>
           <div class="card">
             <div class="stock-header"><h2 class="card-title">批次与流水</h2><button id="stock-export" class="text-btn">导出明细</button></div>
-            <div id="stock-tabs"></div>
+            <div id="stock-tabs" class="segmented" role="tablist" aria-label="库存查询"></div>
             <div id="stock-list" class="tabular"></div>
           </div>
         </div>

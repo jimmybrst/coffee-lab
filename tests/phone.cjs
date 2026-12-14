@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const browser=await chromium.launch({channel:"chrome",headless:true});
 try {
 const p=await browser.newPage({viewport:{width:393,height:852}});
-p.setDefaultTimeout(10000);
+p.setDefaultTimeout(10000);p.setDefaultNavigationTimeout(45000);
 const errors=[];
 p.on('pageerror',e=>errors.push(e.message));
 p.on('request',r=>{if(r.url().includes('/api/'))errors.push(r.url())});

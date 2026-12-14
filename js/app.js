@@ -9,6 +9,7 @@ import {
   getModeConfig,
   calculateExtraction,
 } from "./formulas.js";
+import { bindGlassPickers, closeGlassSelect, setPickerOptions, syncPicker } from "./glass.js";
 import { initStock } from "./stock.js";
 import { renderGoldenCupChart } from "./chart.js";
 import {
@@ -119,6 +120,7 @@ function setFluidMood(mood = "default") {
 function triggerGlassPulse(el) {
   if (!el || !el.classList) return;
   el.classList.remove("glass-pulse");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   void el.offsetWidth;
   el.classList.add("glass-pulse");
 }
@@ -404,38 +406,6 @@ function setBrewMode(mode, savePrevious = true) {
   updateBrewCalculations();
 }
 
-function closeGlassSelect() {
-  const wrap = $("glass-linked-roast");
-  const trigger = $("glass-select-trigger");
-  const menu = $("glass-select-menu");
-  const card = $("card-brew-params");
-  if (wrap) wrap.classList.remove("open");
-  if (trigger) trigger.setAttribute("aria-expanded", "false");
-  if (menu) menu.hidden = true;
-  if (card) card.classList.remove("dropdown-open");
-}
-
-function openGlassSelect() {
-  const wrap = $("glass-linked-roast");
-  const trigger = $("glass-select-trigger");
-  const menu = $("glass-select-menu");
-  const card = $("card-brew-params");
-  if (wrap) wrap.classList.add("open");
-  if (trigger) trigger.setAttribute("aria-expanded", "true");
-  if (menu) menu.hidden = false;
-  if (card) card.classList.add("dropdown-open");
-}
-
-function toggleGlassSelect() {
-  const wrap = $("glass-linked-roast");
-  if (!wrap) return;
-  if (wrap.classList.contains("open")) {
-    closeGlassSelect();
-  } else {
-    openGlassSelect();
-  }
-}
-
 let stockRoasts = [];
 function brewSources() {
   return [...stockRoasts, ...getRoasts()];
@@ -445,71 +415,13 @@ function sourceLabel(r) {
   return r.stockId ? `库存 #${r.stockId} · ${r.remaining} g` : `${fmtNum(r.lossPct, 1)}%失重`;
 }
 
-function syncGlassSelectUI() {
-  const select = $("select-linked-roast");
-  const labelEl = $("glass-select-label");
-  const menu = $("glass-select-menu");
-  const currentVal = select ? String(select.value || "") : "";
-  const roasts = brewSources();
-  const matched = currentVal ? roasts.find((r) => r.id === currentVal) : null;
-
-  if (labelEl) {
-    if (matched) {
-      const costPerG = Number(matched.roastedCostPerGram || 0);
-      labelEl.textContent = `${matched.beanName} (${sourceLabel(matched)} · ¥${fmtNum(costPerG * 1000, 0)}/kg)`;
-    } else {
-      labelEl.textContent = "不关联（手动输入）";
-    }
-  }
-
-  if (menu && typeof menu.querySelectorAll === "function") {
-    menu.querySelectorAll("[data-glass-option]").forEach((opt) => {
-      const isSelected = String(opt.dataset.value || "") === currentVal;
-      opt.classList.toggle("selected", isSelected);
-      opt.setAttribute("aria-selected", String(isSelected));
-    });
-  }
-}
-
 function refreshLinkedRoastSelect() {
-  const select = $("select-linked-roast");
-  if (!select) return;
-  const currentVal = select.value;
-  const roasts = brewSources();
-
-  const hasCurrent = Boolean(currentVal && roasts.some((r) => r.id === currentVal));
-  const nextVal = hasCurrent ? currentVal : "";
-
-  const options = [`<option value="">不关联（手动输入）</option>`];
-  const glassOptions = [
-    `<button type="button" class="glass-select-option ${nextVal === "" ? "selected" : ""}" role="option" aria-selected="${nextVal === "" ? "true" : "false"}" data-glass-option="1" data-value="">
-      <span class="glass-opt-title">不关联（手动输入）</span>
-      <span class="glass-opt-sub">手动填写豆名或临时计算</span>
-    </button>`,
-  ];
-
-  for (const r of roasts) {
-    const costPerG = Number(r.roastedCostPerGram || 0);
-    const label = `${escapeHTML(r.beanName)} (${sourceLabel(r)} · ¥${fmtNum(costPerG * 1000, 0)}/kg)`;
-    options.push(`<option value="${escapeHTML(r.id)}">${label}</option>`);
-
-    const isSelected = nextVal === r.id;
-    glassOptions.push(
-      `<button type="button" class="glass-select-option ${isSelected ? "selected" : ""}" role="option" aria-selected="${isSelected ? "true" : "false"}" data-glass-option="1" data-value="${escapeHTML(r.id)}">
-        <span class="glass-opt-title">${escapeHTML(r.beanName)}</span>
-        <span class="glass-opt-sub tabular">${sourceLabel(r)} · ¥${fmtNum(costPerG * 1000, 0)}/kg</span>
-      </button>`
-    );
-  }
-
-  select.innerHTML = options.join("");
-  select.value = nextVal;
-
-  const menu = $("glass-select-menu");
-  if (menu) {
-    menu.innerHTML = glassOptions.join("");
-  }
-  syncGlassSelectUI();
+  const items = brewSources().map(r => {
+    const subtitle = `${sourceLabel(r)} · ¥${fmtNum(r.roastedCostPerGram * 1000, 0)}/kg`;
+    return {value:r.id, title:r.beanName, subtitle, label:`${r.beanName} (${subtitle})`};
+  });
+  items.unshift({value:"", title:"不关联（手动输入）", subtitle:"手动填写豆名或临时计算"});
+  setPickerOptions($("select-linked-roast"), items);
 }
 
 function getSelectedLinkedRoast() {
@@ -892,20 +804,8 @@ function bindEvents() {
     });
   });
 
-  // 通用 + / - 步进按钮、快捷预设与自定义玻璃下拉外部点击关闭
+  // 通用步进与快捷预设
   document.addEventListener("click", (ev) => {
-    const glassWrap = $("glass-linked-roast");
-    if (glassWrap && glassWrap.classList.contains("open")) {
-      const labelEl = $("label-linked-roast");
-      const insideGlass = typeof glassWrap.contains === "function"
-        ? glassWrap.contains(ev.target)
-        : Boolean(ev.target?.closest?.("#glass-linked-roast"));
-      const onLabel = Boolean(labelEl && (ev.target === labelEl || labelEl.contains?.(ev.target)));
-      if (!insideGlass && !onLabel) {
-        closeGlassSelect();
-      }
-    }
-
     const stepBtn = ev.target.closest("[data-step-target]");
     if (stepBtn) {
       const target = $(stepBtn.dataset.stepTarget);
@@ -944,12 +844,7 @@ function bindEvents() {
 
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
-      const glassWrap = $("glass-linked-roast");
-      if (glassWrap && glassWrap.classList.contains("open")) {
-        closeGlassSelect();
-        $("glass-select-trigger")?.focus?.();
-        return;
-      }
+      if (document.querySelector(".glass-select.open")) return;
       document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
     }
   });
@@ -976,23 +871,8 @@ function bindEvents() {
 
   $("toggle-gagne-exact").addEventListener("change", updateBrewCalculations);
 
-  $("glass-select-trigger")?.addEventListener("click", () => {
-    toggleGlassSelect();
-  });
-
-  $("glass-select-menu")?.addEventListener("click", (ev) => {
-    const optBtn = ev.target.closest("[data-glass-option]");
-    if (!optBtn) return;
-    const select = $("select-linked-roast");
-    if (!select) return;
-    select.value = optBtn.dataset.value ?? "";
-    syncGlassSelectUI();
-    closeGlassSelect();
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-
+  bindGlassPickers();
   $("select-linked-roast").addEventListener("change", () => {
-    syncGlassSelectUI();
     const linked = getSelectedLinkedRoast();
     if (linked) {
       $("input-brew-bean").value = linked.beanName;
@@ -1091,7 +971,7 @@ function bindEvents() {
       if (select) {
         const hasMatch = b.linkedRoastId && brewSources().some((r) => r.id === b.linkedRoastId);
         select.value = hasMatch ? b.linkedRoastId : "";
-        syncGlassSelectUI();
+        syncPicker(select);
       }
       setBrewMode(mode, false);
       switchTab("brew");

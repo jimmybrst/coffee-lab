@@ -1623,3 +1623,25 @@ select {
     transition: none;
   }
 }
+
+/* Keep open lists above adjacent controls, including rows added for blends. */
+.glass-select.opens-up .glass-select-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: bottom center;
+}
+.glass-select-option { flex-shrink: 0; }
+.glass-select-option:focus-visible { outline: 2px solid var(--accent-gold); outline-offset:-2px; }
+@media (prefers-reduced-motion: reduce) {
+  .glass-select-chevron, .glass-select-trigger, .step-btn, .pill-btn { transition:none; }
+  .tab-panel { animation:none; }
+}
+
+/* Keep the full brand title and both actions on small phone displays. */
+@media (max-width: 374px) {
+  .app-header, .brand-group, .header-actions { gap: 5px; }
+  .brand-title { font-size: 15px; }
+  .icon-btn { padding-inline: 5px; font-size: 12px; }
+  #btn-install-guide span { font-size:0; }
+  #btn-install-guide span::before { content:"📱"; font-size:14px; }
+}

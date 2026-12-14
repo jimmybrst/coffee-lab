@@ -1,12 +1,13 @@
 const preview = self.location.pathname.startsWith("/coffee-lab-dev/");
 const cachePrefix = preview ? "tianny-preview-" : "coffee-lab-pwa-";
-const CACHE_NAME = cachePrefix + "v9-dev";
+const CACHE_NAME = cachePrefix + "v10-dev";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./css/styles.css",
   "./js/app.js",
+  "./js/glass.js",
   "./js/stock.js",
   "./js/phone-ledger.js",
   "./css/stock.css",
