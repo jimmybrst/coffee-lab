@@ -1,13 +1,17 @@
+import {phonePreview, phoneStock} from "./phone-ledger.js";
+import {getTodayISO as localDay} from "./storage.js";
+const pendingKey = phonePreview ? "tianny_dev_pending" : "stock-pending";
 const $ = id => document.getElementById(id);
 const names = { buy:"采购", roast:"烘焙", blend:"熟拼", sale:"销售", brew:"冲煮", sample:"杯测", gift:"赠送", loss:"损耗", void:"撤销" };
 const actions = { buy:"采购", roast:"烘焙", blend:"熟拼", sale:"销售", use:"消耗" };
 const tabs = { green:"生豆", roasted:"熟豆", sale:"销售", log:"流水" };
 const grams = mg => (mg/1000).toLocaleString("zh-CN",{maximumFractionDigits:3})+" g";
 const money = fen => "¥"+(fen/100).toFixed(2);
-const cacheKey = "coffee_lab_stock_preview_v1";
+const cacheKey = phonePreview ? "tianny_dev_snapshot" : "coffee_lab_stock_preview_v1";
 const uuid = () => crypto.randomUUID();
 
 async function request(path, body) {
+  if (phonePreview && path==="stock") return phoneStock(body,localDay());
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
@@ -43,7 +47,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
   try {
     const cache = JSON.parse(localStorage.getItem(cacheKey));
     if (cache?.data?.lots && cache.data.events) ({data, cachedTime} = cache);
-    pending = JSON.parse(sessionStorage.getItem("stock-pending"));
+    pending = JSON.parse(sessionStorage.getItem(pendingKey));
   } catch {}
   const message = value => { $("stock-message").textContent = value; };
   const lotOf = id => data.lots.find(l => l.id === Number(id));
@@ -53,6 +57,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     state.dataset.online = online;
     state.textContent = online ? "本机测试库 · 已同步 "+cachedTime :
       "只读 · 未连接测试库"+(cachedTime ? " · 缓存 "+cachedTime : "");
+    if (phonePreview) state.textContent = online ? "测试版 · 数据仅保存在此浏览器" : "测试版 · 只读，请检查网络和浏览器存储";
     const blocked = !online || saving || importing || !!pending;
     $("stock-submit").disabled = blocked;
     list.querySelectorAll("[data-void]").forEach(b => b.disabled = blocked);
@@ -76,7 +81,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
   }
   function clearPending() {
     pending = null;
-    try { sessionStorage.removeItem("stock-pending"); } catch {}
+    try { sessionStorage.removeItem(pendingKey); } catch {}
   }
   function render() {
     const sales = data.events.filter(e => e.kind === "sale" && !e.voided);
@@ -161,7 +166,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     const roast = mode==="roast", buy = mode==="buy";
     form.innerHTML =
       (mode==="use"?'<label>用途<select id="stock-reason"><option value="brew">日常冲煮</option><option value="sample">杯测</option><option value="gift">赠送</option><option value="loss">损耗</option></select></label>':"")+
-      (roast?'<label class="drop">选择或拖入 Artisan .alog<input type="file" accept=".alog,.json" id="stock-file"></label><div id="stock-chart"></div>':"")+
+      (roast && !phonePreview?'<label class="drop">选择或拖入 Artisan .alog<input type="file" accept=".alog,.json" id="stock-file"></label><div id="stock-chart"></div>':"")+
       (buy||roast||mode==="blend"?field("name",buy?"生豆名称":"熟豆批次名称","填写豆名或拼配名称",preset.name || "","text"):"")+
       (buy?`<div class="stock-pair">${field("grams","入库重量 g","1000")}${field("price","单价 ¥/kg","120")}</div>`:'<div id="stock-lines"></div>')+
       (["roast","blend","sale"].includes(mode)?`<button class="btn-secondary" type="button" id="stock-add">＋ 添加${roast?"生拼来源":"批次"}</button>`:"")+
@@ -176,7 +181,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     if (mode==="blend") addLine();
     $("stock-add")?.addEventListener("click",()=>addLine());
     $("stock-reason")?.addEventListener("change",updateSources);
-    if (roast) {
+    if (roast && !phonePreview) {
       const file = $("stock-file");
       file.onchange = () => importFile(file.files[0]);
       file.parentNode.ondragover = e=>e.preventDefault();
@@ -232,7 +237,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     saving = true;
     ++generation;
     pending = payload;
-    try { sessionStorage.setItem("stock-pending",JSON.stringify(payload)); } catch {}
+    try { sessionStorage.setItem(pendingKey,JSON.stringify(payload)); } catch {}
     message("正在记账…");
     status();
     form.inert = true;
@@ -318,7 +323,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
   syncLots(data.lots);
   edit(mode);
   render();
-  if (location.hash === "#stock") switchTab("stock");
+  if (phonePreview || location.hash === "#stock") switchTab("stock");
   refresh();
   document.querySelector('[data-tab="brew"]').addEventListener("click",refresh);
   document.querySelector('[data-tab="stock"]').addEventListener("click", refresh);

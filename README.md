@@ -2,6 +2,10 @@
 
 # Tianny Coffee Lab · 烘焙失重、纯豆成本与金杯萃取 (iPhone 14 Pro PWA)
 
+## 手机本地测试版
+
+用 Safari 打开 [测试网址](https://jimmybrst.github.io/coffee-lab-dev/)。库存保存在当前浏览器的 IndexedDB，清除网站数据会丢失记录。与 Mac SQLite 和正式版档案分开，无法同步。Artisan 导入仍在 Mac 本机版使用。
+
 专为 **iPhone 14 Pro**（`393 × 852 pt` 视口、120Hz ProMotion OLED 屏幕、灵动岛顶部安全区与底部横条安全区）定制的咖啡烘焙与冲煮随身工具，采用 **Pure Black OLED + 液态流动背景 + 动态液态玻璃（Liquid Glass）** 双主题视觉系统。
 
 ## dev 本地测试版

@@ -2,9 +2,11 @@
  * 本地持久化存储与导入导出模块 (LocalStorage + CSV/JSON)
  */
 
-const KEY_ROASTS = "coffee_lab_roasts_v1";
-const KEY_BREWS = "coffee_lab_brews_v1";
-const KEY_PREFS = "coffee_lab_prefs_v1";
+import {phonePreview} from "./phone-ledger.js";
+const prefix = phonePreview ? "tianny_dev_" : "";
+const KEY_ROASTS = prefix + "coffee_lab_roasts_v1";
+const KEY_BREWS = prefix + "coffee_lab_brews_v1";
+const KEY_PREFS = prefix + "coffee_lab_prefs_v1";
 const MAX_IMPORT_RECORDS = 2000;
 
 const VALID_BREW_MODES = new Set(["filter", "espresso", "immersion"]);

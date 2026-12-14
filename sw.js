@@ -1,4 +1,6 @@
-const CACHE_NAME = "coffee-lab-pwa-v8-dev";
+const preview = self.location.pathname.startsWith("/coffee-lab-dev/");
+const cachePrefix = preview ? "tianny-preview-" : "coffee-lab-pwa-";
+const CACHE_NAME = cachePrefix + "v9-dev";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +8,7 @@ const PRECACHE_ASSETS = [
   "./css/styles.css",
   "./js/app.js",
   "./js/stock.js",
+  "./js/phone-ledger.js",
   "./css/stock.css",
   "./js/formulas.js",
   "./js/chart.js",
@@ -29,7 +32,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("coffee-lab-pwa-") && key !== CACHE_NAME)
+            .filter((key) => key.startsWith(cachePrefix) && key !== CACHE_NAME)
             .map((key) => caches.delete(key))
         )
       )
