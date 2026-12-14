@@ -1,10 +1,12 @@
-const CACHE_NAME = "coffee-lab-pwa-v7";
+const CACHE_NAME = "coffee-lab-pwa-v8-dev";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./css/styles.css",
   "./js/app.js",
+  "./js/stock.js",
+  "./css/stock.css",
   "./js/formulas.js",
   "./js/chart.js",
   "./js/storage.js",
@@ -27,7 +29,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key.startsWith("coffee-lab-pwa-") && key !== CACHE_NAME)
             .map((key) => caches.delete(key))
         )
       )
@@ -39,6 +41,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
+  if (url.pathname.startsWith(new URL("./api/", self.location.href).pathname)) return;
   if (url.origin !== self.location.origin || !url.protocol.startsWith("http")) {
     return;
   }

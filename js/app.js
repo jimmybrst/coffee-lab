@@ -9,6 +9,7 @@ import {
   getModeConfig,
   calculateExtraction,
 } from "./formulas.js";
+import { initStock } from "./stock.js";
 import { renderGoldenCupChart } from "./chart.js";
 import {
   getTodayISO,
@@ -435,18 +436,27 @@ function toggleGlassSelect() {
   }
 }
 
+let stockRoasts = [];
+function brewSources() {
+  return [...stockRoasts, ...getRoasts()];
+}
+
+function sourceLabel(r) {
+  return r.stockId ? `库存 #${r.stockId} · ${r.remaining} g` : `${fmtNum(r.lossPct, 1)}%失重`;
+}
+
 function syncGlassSelectUI() {
   const select = $("select-linked-roast");
   const labelEl = $("glass-select-label");
   const menu = $("glass-select-menu");
   const currentVal = select ? String(select.value || "") : "";
-  const roasts = getRoasts();
+  const roasts = brewSources();
   const matched = currentVal ? roasts.find((r) => r.id === currentVal) : null;
 
   if (labelEl) {
     if (matched) {
       const costPerG = Number(matched.roastedCostPerGram || 0);
-      labelEl.textContent = `${matched.beanName} (${fmtNum(matched.lossPct, 1)}% · ¥${fmtNum(costPerG * 1000, 0)}/kg)`;
+      labelEl.textContent = `${matched.beanName} (${sourceLabel(matched)} · ¥${fmtNum(costPerG * 1000, 0)}/kg)`;
     } else {
       labelEl.textContent = "不关联（手动输入）";
     }
@@ -465,7 +475,7 @@ function refreshLinkedRoastSelect() {
   const select = $("select-linked-roast");
   if (!select) return;
   const currentVal = select.value;
-  const roasts = getRoasts();
+  const roasts = brewSources();
 
   const hasCurrent = Boolean(currentVal && roasts.some((r) => r.id === currentVal));
   const nextVal = hasCurrent ? currentVal : "";
@@ -480,14 +490,14 @@ function refreshLinkedRoastSelect() {
 
   for (const r of roasts) {
     const costPerG = Number(r.roastedCostPerGram || 0);
-    const label = `${escapeHTML(r.beanName)} (${fmtNum(r.lossPct, 1)}%失重 · ¥${fmtNum(costPerG * 1000, 0)}/kg)`;
+    const label = `${escapeHTML(r.beanName)} (${sourceLabel(r)} · ¥${fmtNum(costPerG * 1000, 0)}/kg)`;
     options.push(`<option value="${escapeHTML(r.id)}">${label}</option>`);
 
     const isSelected = nextVal === r.id;
     glassOptions.push(
       `<button type="button" class="glass-select-option ${isSelected ? "selected" : ""}" role="option" aria-selected="${isSelected ? "true" : "false"}" data-glass-option="1" data-value="${escapeHTML(r.id)}">
         <span class="glass-opt-title">${escapeHTML(r.beanName)}</span>
-        <span class="glass-opt-sub tabular">${fmtNum(r.lossPct, 1)}%失重 · ¥${fmtNum(costPerG * 1000, 0)}/kg</span>
+        <span class="glass-opt-sub tabular">${sourceLabel(r)} · ¥${fmtNum(costPerG * 1000, 0)}/kg</span>
       </button>`
     );
   }
@@ -505,7 +515,7 @@ function refreshLinkedRoastSelect() {
 function getSelectedLinkedRoast() {
   const id = $("select-linked-roast")?.value;
   if (!id) return null;
-  return getRoasts().find((r) => r.id === id) || null;
+  return brewSources().find((r) => r.id === id) || null;
 }
 
 function updateBrewCalculations() {
@@ -1079,7 +1089,7 @@ function bindEvents() {
       refreshLinkedRoastSelect();
       const select = $("select-linked-roast");
       if (select) {
-        const hasMatch = b.linkedRoastId && getRoasts().some((r) => r.id === b.linkedRoastId);
+        const hasMatch = b.linkedRoastId && brewSources().some((r) => r.id === b.linkedRoastId);
         select.value = hasMatch ? b.linkedRoastId : "";
         syncGlassSelectUI();
       }
@@ -1216,3 +1226,21 @@ function initApp() {
 }
 
 document.addEventListener("DOMContentLoaded", initApp);
+
+document.addEventListener("DOMContentLoaded", () =>
+  initStock({
+    switchTab, getTodayISO, escapeHTML, showToast,
+    brewMode: () => state.brewMode,
+    selectedLot: () => getSelectedLinkedRoast()?.stockId,
+    syncLots(lots) {
+      stockRoasts = lots.filter(l => l.stage === "roasted" && l.mg > 0).map(l => ({
+        id: "stock-" + l.id, stockId: l.id, beanName: l.name,
+        remaining: l.mg / 1000, roastedCostPerGram: l.original * 10 / l.initial,
+      }));
+      if (state.activeTab === "brew") {
+        refreshLinkedRoastSelect();
+        updateBrewCalculations();
+      }
+    },
+  })
+);

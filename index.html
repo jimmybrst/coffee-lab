@@ -17,6 +17,7 @@
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/stock.css">
 </head>
 <body>
   <div class="app-shell">
@@ -263,6 +264,7 @@
             <button type="button" class="btn-primary" id="btn-save-roast">
               <span>💾 保存至烘焙与成本档案</span>
             </button>
+            <button type="button" class="btn-secondary stock-link" id="stock-roast">带入库存烘焙</button>
           </div>
         </div>
       </section>
@@ -480,6 +482,7 @@
             <button type="button" class="btn-primary" id="btn-save-brew">
               <span>💾 保存本次冲煮记录</span>
             </button>
+            <button type="button" class="btn-secondary stock-link" id="stock-brew">按本杯粉重扣库存</button>
           </div>
         </div>
       </section>
@@ -523,6 +526,25 @@
           <input type="file" id="file-import-json" accept=".json,application/json" style="display: none;">
         </div>
       </section>
+      <section id="panel-stock" class="tab-panel" aria-label="库存和销售">
+        <div class="card stock-overview">
+          <div class="stock-header"><h2 class="card-title">库存与销售</h2><button class="text-btn" id="stock-refresh">刷新</button></div>
+          <div id="stock-state" role="status">正在连接本机测试库…</div>
+          <div id="stock-totals" class="tabular"></div>
+        </div>
+        <div class="stock-layout">
+          <div class="card">
+            <div id="stock-actions"></div>
+            <form id="stock-form"></form>
+            <div id="stock-message" role="alert"></div>
+          </div>
+          <div class="card">
+            <div class="stock-header"><h2 class="card-title">批次与流水</h2><button id="stock-export" class="text-btn">导出明细</button></div>
+            <div id="stock-tabs"></div>
+            <div id="stock-list" class="tabular"></div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Bottom Tab Bar -->
@@ -546,6 +568,12 @@
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
         </svg>
         <span>历史档案</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-tab="stock" aria-selected="false">
+        <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round">
+          <path d="M3 7 12 3 21 7V17L12 21 3 17Z M3 7 12 11 21 7 M12 11V21 M7.5 5 16.5 9"/>
+        </svg>
+        <span>库存销售</span>
       </button>
     </nav>
   </div>
