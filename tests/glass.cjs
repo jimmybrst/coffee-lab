@@ -196,10 +196,10 @@ const passed = name => console.log("PASS",name);
     passed("load historical brew, clear stale cost and selected value after roast deletion");
     await p.evaluate(()=>navigator.serviceWorker.ready);
     const cached=await p.evaluate(async()=>{
-      const cache=await caches.open("tianny-preview-v10-dev");
+      const cache=await caches.open("tianny-preview-v11-dev");
       return (await cache.keys()).map(r=>new URL(r.url).pathname);
     });
-    assert.equal(cached.length,15);
+    assert.equal(cached.length,16);
     assert(cached.some(k=>k.endsWith("/js/glass.js")));
     await p.context().setOffline(true);
     await p.goto(url+"?offline=1");

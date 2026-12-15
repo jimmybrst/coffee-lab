@@ -2,8 +2,8 @@
  * 本地持久化存储与导入导出模块 (LocalStorage + CSV/JSON)
  */
 
-import {phonePreview} from "./phone-ledger.js";
-const prefix = phonePreview ? "tianny_dev_" : "";
+import {preview} from "./phone-ledger.js";
+const prefix = preview ? "tianny_dev_" : "";
 const KEY_ROASTS = prefix + "coffee_lab_roasts_v1";
 const KEY_BREWS = prefix + "coffee_lab_brews_v1";
 const KEY_PREFS = prefix + "coffee_lab_prefs_v1";
@@ -376,30 +376,37 @@ export function buildBrewsCSV(brews = getBrews()) {
   return "\uFEFF" + lines.join("\r\n");
 }
 
-export function buildBackupJSON() {
+export function buildBackupJSON(inventory) {
   return JSON.stringify(
     {
       app: "coffee-lab-iphone14pro",
-      version: 1,
+      version: inventory ? 2 : 1,
+      inventory,
+      prefs: inventory ? getPrefs() : undefined,
       exportedAt: new Date().toISOString(),
       roasts: getRoasts(),
       brews: getBrews(),
     },
     null,
-    2
+    inventory ? 0 : 2
   );
 }
 
 export function mergeBackupJSON(jsonText) {
-  const data = JSON.parse(jsonText);
+  return mergeHistory(JSON.parse(jsonText));
+}
+
+export function mergeHistory(data, restorePrefs=false) {
   if (!isPlainObject(data) || (!Array.isArray(data.roasts) && !Array.isArray(data.brews))) {
     throw new Error("备份文件格式无效（需包含 roasts 或 brews 数组）");
   }
-  const incomingRoasts = Array.isArray(data.roasts) ? data.roasts.slice(0, MAX_IMPORT_RECORDS) : [];
-  const incomingBrews = Array.isArray(data.brews) ? data.brews.slice(0, MAX_IMPORT_RECORDS) : [];
+  // A full site export must never be partially restored at the legacy import cap.
+  const limit = data.version===2 ? Infinity : MAX_IMPORT_RECORDS;
+  const incomingRoasts = Array.isArray(data.roasts) ? data.roasts.slice(0, limit) : [];
+  const incomingBrews = Array.isArray(data.brews) ? data.brews.slice(0, limit) : [];
   let skippedInvalid =
-    (Array.isArray(data.roasts) ? Math.max(0, data.roasts.length - MAX_IMPORT_RECORDS) : 0) +
-    (Array.isArray(data.brews) ? Math.max(0, data.brews.length - MAX_IMPORT_RECORDS) : 0);
+    (Array.isArray(data.roasts) ? Math.max(0, data.roasts.length - limit) : 0) +
+    (Array.isArray(data.brews) ? Math.max(0, data.brews.length - limit) : 0);
 
   const existingRoasts = getRoasts();
   const roastIds = new Set(existingRoasts.map((r) => r.id));
@@ -418,7 +425,6 @@ export function mergeBackupJSON(jsonText) {
     }
   }
   existingRoasts.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-  const savedRoasts = safeWriteJSON(KEY_ROASTS, existingRoasts);
 
   const existingBrews = getBrews();
   const brewIds = new Set(existingBrews.map((b) => b.id));
@@ -436,13 +442,41 @@ export function mergeBackupJSON(jsonText) {
     }
   }
   existingBrews.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-  const savedBrews = safeWriteJSON(KEY_BREWS, existingBrews);
+
+  const changed = [];
+  function rollback() {
+    for (const [key,old,written] of changed) {
+      // Do not undo a newer write from another tab.
+      if (localStorage.getItem(key)!==written) continue;
+      if (old===null) localStorage.removeItem(key);
+      else localStorage.setItem(key,old);
+    }
+  }
+  const writes = [];
+  if (addedRoasts) writes.push([KEY_ROASTS,existingRoasts]);
+  if (addedBrews) writes.push([KEY_BREWS,existingBrews]);
+  if (restorePrefs) {
+    if (!isPlainObject(data.prefs)) throw new Error("偏好备份无效");
+    writes.push([KEY_PREFS,sanitizePrefs(data.prefs)]);
+  }
+  let saved = true;
+  try {
+    for (const [key,value] of writes) {
+      const old=localStorage.getItem(key), written=JSON.stringify(value);
+      localStorage.setItem(key,written);
+      changed.push([key,old,written]);
+    }
+  } catch {
+    saved = false;
+    rollback();
+  }
+  lastStorageWriteOk = saved;
 
   return {
     addedRoasts,
     addedBrews,
     skippedInvalid,
-    saved: savedRoasts && savedBrews,
+    saved, rollback,
   };
 }
 

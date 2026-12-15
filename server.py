@@ -21,8 +21,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'DENY')
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            # A tab may close or go offline after the request has completed.
+            self.close_connection = True
 
     def allowed(self):
         host = self.headers.get('Host')
@@ -44,7 +48,11 @@ class Handler(BaseHTTPRequestHandler):
         if (file.is_file() and file.suffix in TYPES and
                 (file in (ROOT/'index.html', ROOT/'sw.js', ROOT/'manifest.webmanifest')
                  or file.parent in (ROOT/'css', ROOT/'js', ROOT/'assets'))):
-            return self.respond(file.read_bytes(), mime=TYPES[file.suffix])
+            body = file.read_bytes()
+            if file == ROOT/'index.html':
+                # Also identify local servers running on an ephemeral test port.
+                body = body.replace(b'<head>', b'<head><meta name="coffee-lab-server" content="sqlite">', 1)
+            return self.respond(body, mime=TYPES[file.suffix])
         self.send_error(404)
 
     def do_POST(self):

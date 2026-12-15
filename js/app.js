@@ -10,6 +10,7 @@ import {
   calculateExtraction,
 } from "./formulas.js";
 import { bindGlassPickers, closeGlassSelect, setPickerOptions, syncPicker } from "./glass.js";
+import { browserLedger, phoneStock, verifyLedger } from "./phone-ledger.js";
 import { initStock } from "./stock.js";
 import { renderGoldenCupChart } from "./chart.js";
 import {
@@ -26,7 +27,7 @@ import {
   buildRoastsCSV,
   buildBrewsCSV,
   buildBackupJSON,
-  mergeBackupJSON,
+  mergeHistory,
   seedDemoRecords,
 } from "./storage.js";
 
@@ -412,7 +413,7 @@ function brewSources() {
 }
 
 function sourceLabel(r) {
-  return r.stockId ? `库存 #${r.stockId} · ${r.remaining} g` : `${fmtNum(r.lossPct, 1)}%失重`;
+  return r.stockId ? `库存 #${r.stockId} · ${r.remaining} g` : `历史档案 · 仅试算 · ${fmtNum(r.lossPct, 1)}%失重`;
 }
 
 function refreshLinkedRoastSelect() {
@@ -763,6 +764,70 @@ function triggerDownload(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+let stock;
+const MAX_BACKUP_BYTES = 32 * 1024 * 1024;
+async function downloadBackup(full, details) {
+  try {
+    const inventory = browserLedger ? verifyLedger(await phoneStock(),getTodayISO()) : undefined;
+    const content = full ? buildBackupJSON(inventory) : JSON.stringify(inventory ?? details);
+    const prefix = full ? "Tianny_Coffee_Lab_备份_" : browserLedger ? "咖啡库存备份-" : "咖啡库存明细-";
+    triggerDownload(prefix+getTodayISO()+".json",content,"application/json;charset=utf-8");
+    if (browserLedger && new Blob([content]).size>MAX_BACKUP_BYTES) {
+      showToast("备份已超过 32 MB，当前版本无法直接恢复");
+    } else {
+      showToast(full ? (inventory?"已导出档案和库存":"已导出历史档案") : (inventory?"已导出库存备份":"已导出库存明细"));
+    }
+  } catch (err) {
+    showToast("备份失败："+err.message);
+    if (full && browserLedger && confirm("无法读取完整账本，是否仅导出历史档案？")) {
+      triggerDownload("历史档案-"+getTodayISO()+".json",buildBackupJSON(),"application/json;charset=utf-8");
+    }
+  }
+}
+
+async function importBackup(data, inventoryOnly) {
+  if (data?.inventory!==undefined && data.version!==2) throw new Error("不支持的库存备份版本");
+  const combined = data?.version===2;
+  if (combined && (data.app!=="coffee-lab-iphone14pro" || !Array.isArray(data.roasts) ||
+      !Array.isArray(data.brews) || !data.inventory)) throw new Error("档案和库存备份不完整");
+  const inventory = combined ? data.inventory : data?.revision!==undefined ? data : null;
+  if (inventoryOnly && !inventory) throw new Error("所选文件不含库存流水");
+  const restoreAll = combined && !inventoryOnly && browserLedger;
+  let history;
+  if (inventory) {
+    if (!browserLedger) {
+      if (!combined) throw new Error("库存备份仅能在静态站恢复");
+      if (!confirm("本机 SQLite 不导入浏览器库存。仅合并历史档案？")) return;
+      history=mergeHistory(data);
+    } else {
+      const scope = restoreAll ? "，合并历史档案并替换主题和计算草稿" : "";
+      if (!confirm("恢复 "+(inventory.events?.length ?? 0)+" 笔库存流水"+scope+"？仅限空账本或同一账本续接。")) return;
+      await stock.restore(inventory, restoreAll ? ()=>{
+        history=mergeHistory(data,true);
+        if (!history.saved) throw new Error("档案空间不足，已取消恢复");
+        if (history.skippedInvalid) {
+          history.rollback();
+          throw new Error("档案含无效记录，已取消恢复");
+        }
+        return history.rollback;
+      } : undefined);
+    }
+  } else {
+    history=mergeHistory(data);
+  }
+  if (restoreAll) applyPreferences();
+  refreshLinkedRoastSelect();
+  renderHistoryList();
+  const result = [];
+  if (inventory && browserLedger) result.push("库存 "+inventory.revision+" 笔");
+  if (history) {
+    if (!history.saved) throw new Error("本地存储空间不足或受限");
+    result.push("新增 "+history.addedRoasts+" 条烘焙、"+history.addedBrews+" 条冲煮");
+    if (history.skippedInvalid) result.push("跳过 "+history.skippedInvalid+" 条");
+  }
+  showToast("恢复成功 · "+result.join(" · "));
+}
+
 /* ==================== 通用步进器与快捷预设事件 ==================== */
 
 function syncPresetActiveState(targetId) {
@@ -995,40 +1060,23 @@ function bindEvents() {
     }
   });
 
-  $("btn-export-json").addEventListener("click", () => {
-    triggerDownload(`Tianny_Coffee_Lab_备份_${getTodayISO()}.json`, buildBackupJSON(), "application/json;charset=utf-8");
-    showToast("已导出完整 JSON 备份文件");
-  });
-
-  $("btn-import-json").addEventListener("click", () => {
-    $("file-import-json").click();
-  });
-
-  $("file-import-json").addEventListener("change", async (ev) => {
+  if (browserLedger) $("btn-export-json").textContent = "⬇️ 备份档案和库存";
+  $("btn-export-json").addEventListener("click", () => downloadBackup(true));
+  $("btn-import-json").addEventListener("click", () => $("file-import-json").click());
+  async function importFile(ev) {
     const file = ev.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      showToast("⚠️ 备份文件超过 5MB 上限，已取消导入");
-      ev.target.value = "";
-      return;
-    }
     try {
-      const text = await file.text();
-      const { addedRoasts, addedBrews, skippedInvalid, saved } = mergeBackupJSON(text);
-      refreshLinkedRoastSelect();
-      renderHistoryList();
-      if (!saved) {
-        showToast("⚠️ 本地存储空间不足或受限，备份未能保存");
-      } else {
-        const skipNote = skippedInvalid > 0 ? `（已跳过 ${skippedInvalid} 条无效数据）` : "";
-        showToast(`✅ 恢复成功：新增 ${addedRoasts} 条烘焙、${addedBrews} 条冲煮${skipNote}`);
-      }
+      if (file.size > MAX_BACKUP_BYTES) throw new Error("备份文件超过 32 MB");
+      await importBackup(JSON.parse(await file.text()),ev.target.id==="file-import-stock");
     } catch (err) {
-      showToast(`导入失败：${err.message || "JSON 格式错误"}`);
+      showToast("导入失败："+(err.message || "JSON 格式错误"));
     } finally {
       ev.target.value = "";
     }
-  });
+  }
+  $("file-import-json").addEventListener("change", importFile);
+  $("file-import-stock").addEventListener("change", importFile);
 
   $("btn-seed-demo").addEventListener("click", () => {
     const { addedRoasts, addedBrews, saved } = seedDemoRecords();
@@ -1046,16 +1094,8 @@ function bindEvents() {
 
 /* ==================== 初始化与 Service Worker 注册 ==================== */
 
-function initApp() {
-  const isStandalone =
-    Boolean(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-    window.navigator.standalone === true;
-  if (isStandalone) {
-    document.documentElement.classList.add("is-standalone");
-  }
-
+function applyPreferences() {
   const prefs = getPrefs();
-  $("input-roast-date").value = getTodayISO();
 
   // 恢复上次草稿
   if (prefs.roastDraft) {
@@ -1074,10 +1114,22 @@ function initApp() {
   $("toggle-gagne-exact").checked = state.useGagneExact;
 
   applyTheme(prefs.theme || "dark");
-  bindEvents();
 
   setPriceMode(state.priceMode, false);
   setBrewMode(state.brewMode, false);
+}
+
+function initApp() {
+  const isStandalone =
+    Boolean(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    window.navigator.standalone === true;
+  if (isStandalone) {
+    document.documentElement.classList.add("is-standalone");
+  }
+
+  $("input-roast-date").value = getTodayISO();
+  bindEvents();
+  applyPreferences();
   refreshLinkedRoastSelect();
   updateHistoryCounts();
 
@@ -1108,10 +1160,10 @@ function initApp() {
 document.addEventListener("DOMContentLoaded", initApp);
 
 document.addEventListener("DOMContentLoaded", () =>
-  initStock({
+  stock = initStock({
     switchTab, getTodayISO, escapeHTML, showToast,
     brewMode: () => state.brewMode,
-    selectedLot: () => getSelectedLinkedRoast()?.stockId,
+    brewData: updateBrewCalculations, downloadBackup,
     syncLots(lots) {
       stockRoasts = lots.filter(l => l.stage === "roasted" && l.mg > 0).map(l => ({
         id: "stock-" + l.id, stockId: l.id, beanName: l.name,

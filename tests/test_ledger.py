@@ -106,3 +106,32 @@ class Inventory(unittest.TestCase):
         self.assertNotIn('output', artisan.parse(json.dumps(value).encode()))
         with self.assertRaises(ValueError):
             artisan.parse(b'{"temp2": do_not_execute()}')
+
+    def test_small_draw_and_clear(self):
+        before = self.buy(100, '1.04')
+        with self.assertRaisesRegex(ValueError, '0.1 g'):
+            self.post('loss', lines=[line(1, '0.04')])
+        self.assertEqual(ledger.read(self.db), before)
+        for _ in range(10):
+            after = self.post('loss', lines=[line(1, '0.1')])
+        self.assertEqual(after['lots'][0]['mg'], 40)
+        end = self.post('loss', lines=[line(1, '0.04')])
+        self.assertEqual((end['lots'][0]['mg'], end['lots'][0]['fen']), (0, 0))
+        self.assertEqual(sum(e['cost'] for e in end['events'] if e['kind']=='loss'), 10)
+
+    def test_profile_validation_and_rollback(self):
+        before = self.buy()
+        def roast(profile):
+            return self.post('roast', name='豆', lines=[line(1,500)], output=400, profile=profile)
+        valid = dict(points=[[0,180],[120,193]], events={'投豆':[0,180]}, unit='°C')
+        for bad in (None, [], [[0,10]], [[0,0],[0,1]], [[1,1],[0,2]],
+                    [[0,10],['x',2]], [[0,10],[1,True]], [[0,0],[1,10**9]]):
+            with self.assertRaises(ValueError):
+                roast(dict(valid,points=bad))
+        for bad in (None, [], {'投豆':[0]}, {'投豆':[0,'<img>']}, {'unknown':[0,100]}):
+            with self.assertRaises(ValueError):
+                roast(dict(valid, events=bad))
+        with self.assertRaises(ValueError):
+            roast(dict(points=valid['points']))
+        self.assertEqual(ledger.read(self.db), before)
+        self.assertEqual(roast(valid)['lots'][0]['hasProfile'], 1)

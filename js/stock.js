@@ -1,18 +1,21 @@
 import {closeGlassSelect, mountPicker, setPickerOptions, syncPicker} from "./glass.js";
-import {phonePreview, phoneStock} from "./phone-ledger.js";
+import {preview as previewSite, browserLedger, phoneStock, restoreLedger} from "./phone-ledger.js";
 import {getTodayISO as localDay} from "./storage.js";
-const pendingKey = phonePreview ? "tianny_dev_pending" : "stock-pending";
+import {chart, names, snapshot} from "./stock-data.js";
+const pendingKey = previewSite ? "tianny_dev_pending" : "stock-pending";
 const $ = id => document.getElementById(id);
-const names = { buy:"采购", roast:"烘焙", blend:"熟拼", sale:"销售", brew:"冲煮", sample:"杯测", gift:"赠送", loss:"损耗", void:"撤销" };
 const actions = { buy:"采购", roast:"烘焙", blend:"熟拼", sale:"销售", use:"消耗" };
 const tabs = { green:"生豆", roasted:"熟豆", sale:"销售", log:"流水" };
 const grams = mg => (mg/1000).toLocaleString("zh-CN",{maximumFractionDigits:3})+" g";
 const money = fen => "¥"+(fen/100).toFixed(2);
-const cacheKey = phonePreview ? "tianny_dev_snapshot" : "coffee_lab_stock_preview_v1";
+const cacheKey = previewSite ? "tianny_dev_snapshot" : "coffee_lab_stock_preview_v1";
 const uuid = () => crypto.randomUUID();
 
 async function request(path, body) {
-  if (phonePreview && path==="stock") return phoneStock(body,localDay());
+  if (browserLedger) {
+    if (path!=="stock") throw new Error("静态站不支持本机接口");
+    return phoneStock(body,localDay());
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
@@ -26,29 +29,22 @@ async function request(path, body) {
   } finally { clearTimeout(timer); }
 }
 
-function chart(profile) {
-  const {points, events, unit} = profile;
-  if (!Array.isArray(points) || !points.length) return "";
-  const ys = points.map(p => p[1]);
-  const low = Math.min(...ys), high = Math.max(...ys);
-  const start = points[0][0], duration = points.at(-1)[0]-start;
-  const coords = points.map(([t,y]) => [5+310*(t-start)/duration,92-84*(y-low)/(high-low || 1)].join(",")).join(" ");
-  const labels = ["投豆","转黄","一爆","下豆"].filter(k => events[k]).map(k =>
-    k+" "+Math.round(events[k][0]-(events["投豆"]?.[0] ?? start))+"s · "+Number(events[k][1])+(unit === "°F" ? "°F":"°C"));
-  const drop = events["下豆"]?.[0], crack = events["一爆"]?.[0], charge = events["投豆"]?.[0];
-  if (drop > crack && crack > charge) labels.push("DTR "+((drop-crack)*100/(drop-charge)).toFixed(1)+"%");
-  return '<svg viewBox="0 0 320 100" role="img" aria-label="Artisan 豆温曲线"><polyline fill="none" stroke="var(--accent-gold)" stroke-width="2" points="'+coords+'"/></svg><small>'+labels.join("　")+'</small>';
-}
-
-export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, brewMode, selectedLot, syncLots }) {
+export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, brewMode, brewData, syncLots, downloadBackup }) {
   const form = $("stock-form"), list = $("stock-list"), state = $("stock-state");
   let data = {lots:[], events:[], revision:-1}, mode = "buy", tab = "green";
   let online = false, saving = false, importing = false, generation = 0, profile = null, cachedTime = "";
   let pending = null;
   try {
     const cache = JSON.parse(localStorage.getItem(cacheKey));
-    if (cache?.data?.lots && cache.data.events) ({data, cachedTime} = cache);
-    pending = JSON.parse(sessionStorage.getItem(pendingKey));
+    if (cache) {
+      data = snapshot(cache.data);
+      if (typeof cache.cachedTime==="string") cachedTime=cache.cachedTime.slice(0,50);
+    }
+  } catch {}
+  try {
+    const order = JSON.parse(sessionStorage.getItem(pendingKey));
+    if (typeof order?.token==="string" && /^[a-zA-Z0-9-]{16,64}$/.test(order.token) &&
+        typeof order.kind==="string" && Object.hasOwn(names,order.kind)) pending = order;
   } catch {}
   const message = value => { $("stock-message").textContent = value; };
   const lotOf = id => data.lots.find(l => l.id === Number(id));
@@ -58,7 +54,8 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     state.dataset.online = online;
     state.textContent = online ? "本机测试库 · 已同步 "+cachedTime :
       "只读 · 未连接测试库"+(cachedTime ? " · 缓存 "+cachedTime : "");
-    if (phonePreview) state.textContent = online ? "测试版 · 数据仅保存在此浏览器" : "测试版 · 只读，请检查网络和浏览器存储";
+    if (browserLedger) state.textContent = (previewSite?"测试版 · ":"")+
+      (online ? "库存仅保存在此浏览器，请定期备份" : "只读，请检查网络和浏览器存储");
     const blocked = !online || saving || importing || !!pending;
     $("stock-submit").disabled = blocked;
     list.querySelectorAll("[data-void]").forEach(b => b.disabled = blocked);
@@ -94,22 +91,22 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     if (tab === "sale" || tab === "log") {
       list.innerHTML = data.events.filter(e => tab === "log" || e.kind === "sale").map(e => {
         const sale = e.kind === "sale";
-        const detail = e.lines.map(x=>`#${x.lot} ${esc(lotOf(x.lot)?.name || x.name || "")}　${x.mg>0?"+":""}${grams(x.mg)}`).join("<br>");
-        return `<article><div class="stock-header"><strong>#${e.id} ${names[e.kind]}${e.voided?" · 已撤销":""}${e.reverses?" #"+e.reverses:""}</strong><b>${sale?money(e.revenue):e.day}</b></div>
-          <small>${sale?e.day+" · ":""}成本 ${money(e.cost)}${sale?" · 毛利 "+money(e.revenue-e.cost):""}</small>
+        const detail = e.lines.map(x=>`#${esc(x.lot)} ${esc(lotOf(x.lot)?.name || x.name || "")}　${x.mg>0?"+":""}${grams(x.mg)}`).join("<br>");
+        return `<article><div class="stock-header"><strong>#${esc(e.id)} ${names[e.kind]}${e.voided?" · 已撤销":""}${e.reverses?" #"+esc(e.reverses):""}</strong><b>${sale?money(e.revenue):esc(e.day)}</b></div>
+          <small>${sale?esc(e.day)+" · ":""}成本 ${money(e.cost)}${sale?" · 毛利 "+money(e.revenue-e.cost):""}</small>
           <small>${detail}</small><small>${esc(e.note)}</small>
-          ${e.voided||e.reverses?"":`<button class="text-btn" data-void="${e.id}">撤销此笔</button>`}</article>`;
+          ${e.voided||e.reverses?"":`<button class="text-btn" data-void="${esc(e.id)}">撤销此笔</button>`}</article>`;
       }).join("");
     } else {
       list.innerHTML = data.lots.filter(l=>l.stage===tab).map(l=>{
         const event = data.events.find(e=>e.id===l.id);
         const input = -event.lines.filter(x=>x.mg<0).reduce((s,x)=>s+x.mg,0);
-        return `<article><div class="stock-header"><strong>#${l.id} ${esc(l.name)}</strong><b>${grams(l.mg)}</b></div>
-          <small>${l.day} · ${names[event.kind]} ${grams(l.initial)}${event.kind==="roast"?" · 失重 "+(100-100*l.initial/input).toFixed(2)+"%":""}</small>
+        return `<article><div class="stock-header"><strong>#${esc(l.id)} ${esc(l.name)}</strong><b>${grams(l.mg)}</b></div>
+          <small>${esc(l.day)} · ${names[event.kind]} ${grams(l.initial)}${event.kind==="roast"?" · 失重 "+(100-100*l.initial/input).toFixed(2)+"%":""}</small>
           <small>${money(l.price ?? l.original*1000000/l.initial)}/kg · 余值 ${money(l.fen)}</small>
           <small>${esc(event.note)}</small>
-          ${l.mg?`<button class="text-btn" data-lot="${l.id}">${tab==="green"?"用此批烘焙":"称重销售"}</button>`:""}
-          ${l.hasProfile?`<button class="text-btn" data-profile="${l.id}">查看豆温曲线</button>`:""}</article>`;
+          ${l.mg?`<button class="text-btn" data-lot="${esc(l.id)}">${tab==="green"?"用此批烘焙":"称重销售"}</button>`:""}
+          ${l.hasProfile?`<button class="text-btn" data-profile="${esc(l.id)}">查看豆温曲线</button>`:""}</article>`;
       }).join("");
     }
     if (!list.innerHTML) list.innerHTML = "<small>"+(data.revision<0?"暂无缓存":({green:"先录入第一笔采购",roasted:"烘焙入库后在这里查看熟豆",sale:"还没有销售记录",log:"入库和出库都会记录在这里"})[tab])+"</small>";
@@ -117,14 +114,14 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
   }
   function receive(result) {
     const changed = !online || result.revision !== data.revision;
-    data = result;
+    data = snapshot(result);
     cachedTime = new Date().toLocaleString("zh-CN",{hour12:false});
     try { localStorage.setItem(cacheKey, JSON.stringify({data,cachedTime})); } catch {}
     online = navigator.onLine;
     if (changed) { syncLots(data.lots); render(); updateSources(); } else status();
   }
   async function refresh() {
-    if (saving) return;
+    if (saving || importing) return;
     const id = ++generation;
     try {
       const result = await request("stock");
@@ -206,7 +203,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     const roast = mode==="roast", buy = mode==="buy";
     form.innerHTML =
       (mode==="use"?picker("stock-reason","用途","reason"):"")+
-      (roast && !phonePreview?'<label class="drop">选择或拖入 Artisan .alog<input type="file" accept=".alog,.json" id="stock-file"></label><div id="stock-chart"></div>':"")+
+      (roast && !browserLedger?'<label class="drop">选择或拖入 Artisan .alog<input type="file" accept=".alog,.json" id="stock-file"></label><div id="stock-chart"></div>':"")+
       (buy||roast||mode==="blend"?field("name",buy?"生豆名称":"熟豆批次名称","填写豆名或拼配名称",preset.name || "","text"):"")+
       (buy ? numberField("grams","入库重量","g",10,"1000","",[100,227,454,500,1000])+
         numberField("price","采购单价","¥/kg",5,"120") : '<div id="stock-lines"></div>')+
@@ -234,7 +231,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
       row.querySelector(".glass-select-trigger").focus({preventScroll:true});
       row.scrollIntoView({block:"center"});
     });
-    if (roast && !phonePreview) {
+    if (roast && !browserLedger) {
       const file = $("stock-file");
       file.onchange = () => importFile(file.files[0]);
       file.parentNode.ondragover = e=>e.preventDefault();
@@ -259,6 +256,7 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     for (const item of items) {
       const lot = lotOf(item.lot), mg = Math.round(Number(item.grams)*1000);
       if (!lot || !mg || mg < 0) continue;
+      if (mg < 100 && mg !== lot.mg) hint = "每批至少出库 0.1 g，清仓除外";
       if (mg > lot.mg) hint = "超出可用库存";
       cost += Math.round(lot.fen*mg/lot.mg);
       total += mg;
@@ -361,20 +359,35 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
       const button = e.target;
       try {
         const value = await request("profile/"+id);
-        if (value) button.outerHTML = chart(value);
+        const svg = chart(value);
+        if (svg) button.outerHTML = svg;
+        else showToast("豆温曲线数据无效");
       } catch { showToast("查看曲线需要连接测试库"); }
     }
   };
   $("stock-actions").onclick = e=>{ if (e.target.dataset.key && e.target.dataset.key!==mode) edit(e.target.dataset.key); };
   $("stock-tabs").onclick = e=>{ if (e.target.dataset.key) { tab=e.target.dataset.key; render(); } };
   $("stock-refresh").onclick = refresh;
-  $("stock-export").onclick = ()=>{
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-    link.download = "咖啡库存明细-"+getTodayISO()+".json";
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),5000);
-  };
+  if (browserLedger) {
+    $("stock-export").textContent = "备份库存";
+    $("stock-import").hidden = false;
+    $("stock-import").onclick = ()=>$("file-import-stock").click();
+  }
+  $("stock-export").onclick = ()=>downloadBackup(false,data);
+  async function restore(raw,saveHistory) {
+    if (!browserLedger) throw new Error("本机 SQLite 请通过数据库文件恢复");
+    if (saving || importing || pending || !online || !navigator.onLine) throw new Error("请先恢复连接并核对待处理流水");
+    importing = true;
+    ++generation;
+    status();
+    try {
+      const result = await restoreLedger(raw,getTodayISO(),saveHistory);
+      receive(result);
+    } finally {
+      importing = false;
+      status();
+    }
+  }
   function open(next,preset) {
     switchTab("stock");
     edit(next,preset);
@@ -386,15 +399,23 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
     output:$("input-roasted-weight").value,day:$("input-roast-date").value,
     note:[$("input-roast-level-tag").value,$("input-roast-note").value].filter(Boolean).join(" · ")
   });
-  $("stock-brew").onclick = ()=>open("use",{
-    id:selectedLot(), grams:$("input-brew-dose").value,
-    note:[{filter:"手冲",espresso:"意式",immersion:"浸泡"}[brewMode()],$("input-brew-bean").value,
-      "TDS "+$("input-brew-tds").value+"%", "EY "+$("brew-ey-pct").textContent+"%",$("input-brew-note").value].join(" ")
-  });
+  $("stock-brew").onclick = ()=>{
+    const {linkedRoast, dose, tds, res} = brewData();
+    if (linkedRoast && !linkedRoast.stockId) {
+      showToast("历史档案仅供试算，请改选库存熟豆批次");
+      return;
+    }
+    if (!(dose>0)) return showToast("请先填写本杯粉重");
+    const metrics = res.valid && Number.isFinite(res.eyPct) ? ["TDS "+tds+"%", "EY "+res.eyPct.toFixed(2)+"%"] : [];
+    const note = [{filter:"手冲",espresso:"意式",immersion:"浸泡"}[brewMode()],$("input-brew-bean").value,
+      ...metrics,$("input-brew-note").value].filter(Boolean).join(" ");
+    open("use",{id:linkedRoast?.stockId, grams:dose, note});
+    if (!linkedRoast) message("请选择要扣减的库存熟豆批次");
+  };
   syncLots(data.lots);
   edit(mode);
   render();
-  if (phonePreview || location.hash === "#stock") switchTab("stock");
+  if (previewSite || location.hash === "#stock") switchTab("stock");
   refresh();
   document.querySelector('[data-tab="brew"]').addEventListener("click",refresh);
   document.querySelector('[data-tab="stock"]').addEventListener("click", refresh);
@@ -403,4 +424,5 @@ export function initStock({ switchTab, getTodayISO, escapeHTML:esc, showToast, b
   const active = () => !document.hidden && ["stock","brew"].some(key => $("panel-"+key).classList.contains("active"));
   document.addEventListener("visibilitychange",()=>{ if (active()) refresh(); });
   setInterval(()=>{ if (active() && navigator.onLine) refresh(); },15000);
+  return {restore};
 }

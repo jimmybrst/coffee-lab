@@ -64,6 +64,21 @@ def rounded(n, d):
     return (2 * n + d) // (2 * d)
 
 
+def validate_profile(profile):
+    def point(pair):
+        return (isinstance(pair, list) and len(pair) == 2 and
+                all(type(n) in (int, float) and abs(n) <= 1000000 for n in pair))
+
+    check(isinstance(profile, dict) and len(json.dumps(profile)) <= 90000)
+    points, events = profile.get('points'), profile.get('events')
+    check(isinstance(points, list) and 2 <= len(points) <= 1000 and all(map(point, points))
+          and points[-1][0] > points[0][0], '豆温曲线数据无效')
+    labels = {'投豆', '转黄', '一爆', '一爆结束', '二爆', '二爆结束', '下豆', '冷却'}
+    check(isinstance(events, dict) and events.keys() <= labels and all(map(point, events.values())),
+          '豆温事件无效')
+    check(profile.get('unit', '°C') in ('°C', '°F'))
+
+
 def snapshot(db):
     lots = [dict(row) for row in db.execute('SELECT * FROM balances ORDER BY id DESC')]
     events = {r['id']: dict(r, lines=[]) for r in db.execute("""
@@ -139,6 +154,7 @@ def post(db, data, payload):
             check(kind == 'loss' or row['stage'] == stage, '来源批次类型错误')
             mg = number(line.get('grams'))
             check(mg <= row['mg'], f"批次 #{lot} 库存不足，剩余 {row['mg']/1000:g} g")
+            check(mg >= 100 or mg == row['mg'], '每批至少出库 0.1 g，清仓除外')
             # Allocate the remaining book value proportionally, including the last fen.
             fen = rounded(row['fen'] * mg, row['mg'])
             moves.append((lot, -mg, -fen))
@@ -161,7 +177,7 @@ def post(db, data, payload):
         stage = 'green' if kind == 'buy' else 'roasted'
         profile = data.get('profile') if kind == 'roast' else None
         if profile is not None:
-            check(isinstance(profile, dict) and len(json.dumps(profile)) <= 90000)
+            validate_profile(profile)
         db.execute('INSERT INTO lots VALUES(?,?,?,?,?,?)',
                    (event, name.strip(), stage, output, price, json.dumps(profile) if profile else None))
         moves.append((event, output, cost))
